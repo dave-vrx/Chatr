@@ -278,3 +278,91 @@ ensureVoicePanel=function(){
  }
  return p;
 };
+
+
+/* Chatr Harbour update: classic chat styling, companion, friends and navy progression. */
+(function(){
+ const styleNav=document.querySelector('.side-nav');
+ if(styleNav&&!document.querySelector('[data-view="game"].nav-item')){
+  const entries=[['game','⚓','Harbour & quests'],['shop','🛍','Captain’s shop']];
+  entries.forEach(([view,icon,label])=>{const b=document.createElement('button');b.className='nav-item';b.dataset.view=view;b.innerHTML='<span>'+icon+'</span> '+label;styleNav.append(b);b.addEventListener('click',()=>showView(view))});
+ }
+ const friendView=$('#view-friends');
+ if(friendView){
+  friendView.innerHTML='<div class="page-heading"><div class="eyebrow">YOUR CREW</div><h1>Friends & <span>shipmates.</span></h1><p>Add people you meet and keep your favourite chatters close.</p></div><section class="panel friend-tools"><div class="panel-heading"><div><div class="eyebrow">YOUR FRIEND LIST</div><h2>Shipmates</h2></div><span id="friendTotal" class="quest-counter">0 friends</span></div><div id="friendList" class="friend-list"></div><p class="friend-note">Friend requests and cross-device friends need the shared Chatr account service. This preview saves your list in this browser.</p></section>';
+ }
+ const game=$('#view-game');
+ if(game&&!$('#petHarbour')){
+  const pet=document.createElement('section');pet.id='petHarbour';pet.className='pet-harbour';
+  pet.innerHTML='<div class="pet-scene"><div class="pet-sky">✦　☁　✧</div><div class="pet-boat">⛵</div><div class="pet-character" id="petCharacter">🐉</div><div class="pet-nameplate"><b id="petName">Bubbles</b><small id="petMood">Your loyal harbour dragon</small></div></div><div class="pet-details"><div class="eyebrow">YOUR POCKET CREW-MATE</div><h2>Meet your virtual pet</h2><p id="petSpeech">Ahoy! I saved you a seat on deck. What shall we do today?</p><div class="pet-bars"><label>Hunger <span id="petHungerText">75%</span><i><b id="petHungerBar" style="width:75%"></b></i></label><label>Energy <span id="petEnergyText">80%</span><i><b id="petEnergyBar" style="width:80%"></b></i></label><label>Happiness <span id="petHappyText">80%</span><i><b id="petHappyBar" style="width:80%"></b></i></label></div><div class="pet-actions"><button class="button button-primary" id="petFeed">🍎 Feed · 10 coins</button><button class="button button-outline" id="petPlay">🎾 Play</button><button class="button button-outline" id="petChat">💬 Chat</button></div><small class="pet-footnote">Your pet rests and gets hungry over time. Care rewards are local to this browser preview.</small></div>';
+  const first=game.querySelector('.level-card');first?.after(pet);
+ }
+ const questsPanel=game?.querySelector('.all-quests');
+ if(questsPanel&&!$('#navyRanks')){
+  const ranks=document.createElement('section');ranks.id='navyRanks';ranks.className='panel navy-ranks';
+  ranks.innerHTML='<div class="panel-heading"><div><div class="eyebrow">THE CHATR FLEET</div><h2>Naval rank insignia</h2></div><span class="trophy">⚓</span></div><p>Earn experience through active community play and rise through the fleet. Higher ranks unlock rare cosmetics in the Captain’s Shop.</p><div id="navyRankList" class="navy-rank-list"></div>';
+  questsPanel.before(ranks);
+ }
+ const friendsKey=()=> 'chatr-friends:'+((currentProfile?.username||'guest').toLowerCase());
+ function readFriends(){try{return JSON.parse(localStorage.getItem(friendsKey())||'[]')}catch{return []}}
+ function writeFriends(a){localStorage.setItem(friendsKey(),JSON.stringify(a));renderFriends()}
+ function renderFriends(){
+  const host=$('#friendList');if(!host)return;const a=readFriends();$('#friendTotal').textContent=a.length+' friends';
+  host.innerHTML=a.length?a.map((n,i)=>'<div class="friend-row"><span class="friend-avatar">'+n.slice(0,1).toUpperCase()+'</span><span><b>'+n.replace(/[<>&"]/g,'')+'</b><small>Shipmate · added locally</small></span><button data-remove-friend="'+i+'" class="buy-button">Remove</button></div>').join(''):'<div class="friend-empty">⚓ Your crew list is waiting. Add someone from the room member list.</div>';
+ }
+ function addFriend(name){name=String(name||'').trim();if(!name||name.toLowerCase()===(currentProfile?.username||'').toLowerCase())return;const a=readFriends();if(a.some(x=>x.toLowerCase()===name.toLowerCase())){toast(name+' is already in your crew.');return}a.push(name);writeFriends(a);toast(name+' added to your shipmates! ⚓')}
+ document.addEventListener('click',e=>{
+  const member=e.target.closest('.member');if(member){const n=member.querySelector('b')?.textContent;if(n&&n!==(currentProfile?.username||'')){openModal('<div class="eyebrow">CHATTER CARD</div><h2>'+n.replace(/[<>&"]/g,'')+'</h2><p>Invite this chatter into your Chatr crew?</p><button class="button button-primary" id="addThisFriend">＋ Add shipmate</button>');$('#addThisFriend').onclick=()=>{addFriend(n);closeModal()}}}
+  const rm=e.target.closest('[data-remove-friend]');if(rm){const a=readFriends();a.splice(Number(rm.dataset.removeFriend),1);writeFriends(a)}
+ });
+ const oldRenderShop=renderShop;
+ const rankLevels=[['Deckhand',3],['Able Seafarer',6],['Boatswain',10],['Petty Officer',15],['Chief Petty Officer',22],['Ensign',30],['Lieutenant',40],['Commander',55],['Captain',70],['Commodore',90],['Rear Admiral',115],['Vice Admiral',145],['Admiral',180],['Fleet Admiral',220]];
+ function navy(l){let r=rankLevels[0][0];for(const [name,lv] of rankLevels)if(l>=lv)r=name;return r}
+ rank=function(l){return navy(l)};
+ const unlocks={aurora:3,stardust:6,neon:10,snow:3,hearts:6,fireworks:15,retro:3,cosmic:10,frame:15,nebula:22,pet:10,sparkle:6};
+ renderShop=function(cat){
+  const host=$('#shopGrid');if(!host)return;
+  host.innerHTML=products.filter(p=>cat==='all'||p.cat===cat).map(p=>{
+   const owned=state.owned.includes(p.id),need=unlocks[p.id]||3,locked=level()<need;
+   return '<article class="shop-item"><div class="shop-art">'+p.art+'</div><div class="shop-item-copy"><b>'+p.name+'</b><p>'+p.desc+'</p><div class="shop-item-foot"><span class="shop-price">◈ '+p.price+'</span><button class="buy-button" data-buy="'+p.id+'" '+(owned||locked?'disabled':'')+'>'+(owned?'Owned':locked?'Rank '+need+' required':'Unlock')+'</button></div></div></article>'
+  }).join('');
+ };
+ const baseProgress=renderProgress;
+ renderProgress=function(){
+  baseProgress();const l=level();const rankName=navy(l);
+  const levelTitle=$('#levelTitle');if(levelTitle)levelTitle.textContent='Level '+l+' · '+rankName;
+  const rail=$('#railLevel');if(rail)rail.textContent=l+' · '+rankName;
+  const rankBox=$('#navyRankList');
+  if(rankBox)rankBox.innerHTML=rankLevels.map(([n,lv])=>'<div class="navy-rank '+(l>=lv?'earned':'locked')+'"><span>'+(l>=lv?'⚓':'🔒')+'</span><b>'+n+'</b><small>Level '+lv+'</small></div>').join('');
+  const nameplate=$('#levelTitle');if(nameplate)nameplate.title='Fleet rank: '+rankName;
+  renderShop($('#shopTabs .active')?.dataset.category||'all');
+ };
+ let pet={hunger:75,energy:80,happy:80,last:Date.now(),name:'Bubbles'};
+ try{pet={...pet,...JSON.parse(localStorage.getItem('chatr-pet:'+((currentProfile?.username||'guest').toLowerCase()))||'{}')}}catch{}
+ const petKey=()=> 'chatr-pet:'+((currentProfile?.username||'guest').toLowerCase());
+ function savePet(){pet.last=Date.now();localStorage.setItem(petKey(),JSON.stringify(pet))}
+ function petRender(){
+  const elapsed=Math.max(0,Math.floor((Date.now()-(pet.last||Date.now()))/60000));
+  pet.hunger=Math.max(0,pet.hunger-elapsed*.7);pet.energy=Math.min(100,pet.energy+elapsed*.35);pet.happy=Math.max(0,pet.happy-elapsed*.25);pet.last=Date.now();
+  ['Hunger','Energy','Happy'].forEach((k,i)=>{const v=Math.round([pet.hunger,pet.energy,pet.happy][i]);const id=['Hunger','Energy','Happy'][i];$('#pet'+id+'Text').textContent=v+'%';$('#pet'+id+'Bar').style.width=v+'%'});
+  $('#petCharacter').textContent=pet.happy>65?'🐉':pet.happy>30?'🐲':'🥺';$('#petName').textContent=pet.name;
+  $('#petMood').textContent=pet.hunger<20?'A bit peckish':pet.happy>75?'Happy little dragon':'Waiting for some attention';
+  savePet();
+ }
+ function petSay(s){$('#petSpeech').textContent=s}
+ $('#petFeed')?.addEventListener('click',()=>{if(state.coins<10){toast('You need 10 stardust to buy pet food.');return}state.coins-=10;pet.hunger=Math.min(100,pet.hunger+28);pet.happy=Math.min(100,pet.happy+5);savePet();petRender();award(5,0,'Your pet enjoyed a snack');});
+ $('#petPlay')?.addEventListener('click',()=>{if(pet.energy<12){petSay('I need a little nap before another game!');return}pet.energy-=12;pet.happy=Math.min(100,pet.happy+18);savePet();petRender();award(10,8,'Playtime with Bubbles');petSay('That was brilliant! Race you around the deck again?')});
+ const petLines=['Ahoy! I spotted a seagull stealing someone’s chips.','Do you think dragons can learn /dance?','I like it when you hang out here.','I found a shiny shell. It is definitely treasure.','What is your favourite room? Mine is wherever you are.','Captain’s log: today is a very good day.'];
+ $('#petChat')?.addEventListener('click',()=>{const line=petLines[Math.floor(Math.random()*petLines.length)];petSay(line);award(2,0,'A little chat with Bubbles')});
+ petRender();renderFriends();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)petRender()});
+ setInterval(()=>{if(!document.hidden&&currentProfile){pet.hunger=Math.max(0,pet.hunger-.15);pet.energy=Math.min(100,pet.energy+.08);pet.happy=Math.max(0,pet.happy-.05);petRender()}},60000);
+ // Rank milestones add a few durable achievements without replacing the existing quest engine.
+ const achievementHost=$('.achievement-grid');
+ if(achievementHost){
+  const extra=[['⚓','Deckhand','Reach level 3',level()>=3],['🐉','Pet parent','Care for your companion',pet.hunger>0],['🧭','Sea legs','Reach level 10',level()>=10],['🏅','Fleet captain','Reach level 70',level()>=70]];
+  extra.forEach(([ico,n,d,ok])=>{const el=document.createElement('div');el.className='achievement '+(ok?'unlocked':'locked');el.innerHTML='<span>'+ico+'</span><b>'+n+'</b><small>'+d+'</small>';achievementHost.append(el)});
+ }
+ // Repaint progression after the account's saved local data has loaded.
+ setTimeout(()=>{petRender();renderProgress();renderFriends()},0);
+})();
