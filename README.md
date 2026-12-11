@@ -22,7 +22,9 @@ The site is now configured for live-only operation. Demo chat and browser-local 
 - Shared profiles and a database-backed room directory.
 - Live room messages using Supabase Realtime.
 - Live room presence and member lists based on Supabase Realtime, not invented member totals.
-- Public room directory and authenticated public-room creation.
+- Public room directory, authenticated room creation and invite-only private cabins.
+- Private cabin membership checks for room visibility, messages and event actions.
+- Personal activity statistics backed by shared account records.
 - Shared friend requests and accepted Shipmates lists.
 - Member Logbooks with guestbook entries, profile pictures, and photo/video attachments.
 - Private ShipMail with inbox, sent items, unread counts and read receipts.
@@ -34,7 +36,7 @@ The site is now configured for live-only operation. Demo chat and browser-local 
 
 ## Important implementation status
 
-The classic portal interface and the features listed above are now connected to Supabase. This is still not a complete recreation of every historical Lycos service: private cabins and invite-only room membership, full moderation tooling, club ownership/moderation, club media attachments, the complete historical ranks/character system, and richer profile galleries remain future work. Voice/video still uses the public Jitsi test service and is not a production-grade private calling service. A full live browser click-through of every new screen has not yet been performed.
+The classic portal interface and the features listed above are now connected to Supabase. This is still not a complete recreation of every historical Lycos service: full moderation tooling, owner-managed club moderation, club media attachments, the complete historical ranks/character progression, and richer profile galleries remain future work. Voice/video still uses the public Jitsi test service and is not a production-grade private calling service. A full live browser click-through of every new screen has not yet been performed.
 
 The SQL owner role must be granted from the trusted Supabase SQL Editor. Never grant owner/admin privileges from a username or client-side PIN. Historical Lycos concepts are being rebuilt with original Chatr artwork and implementation, not copied proprietary assets.
 

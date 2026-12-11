@@ -133,3 +133,109 @@ insert into public.clubs(slug,name,description) values
 ('gaming-deck','Gaming Deck','A place for games, high scores and friendly competition.')
 on conflict (slug) do nothing;
 grant update(avatar_url) on public.profiles to authenticated;
+
+
+-- Private cabins: room memberships gate room visibility, chat history, and room events.
+create table if not exists public.room_members (
+ room_id uuid not null references public.rooms(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ invited_by uuid references public.profiles(id) on delete set null,
+ joined_at timestamptz not null default now(),
+ primary key(room_id,profile_id)
+);
+create index if not exists room_members_profile_idx on public.room_members(profile_id,room_id);
+alter table public.room_members enable row level security;
+drop policy if exists "room members read own" on public.room_members;
+create policy "room members read own" on public.room_members for select to authenticated using(profile_id=auth.uid());
+drop policy if exists "room owner invites members" on public.room_members;
+create policy "room owner invites members" on public.room_members for insert to authenticated with check (
+ exists(select 1 from public.rooms r where r.id=room_id and r.created_by=auth.uid())
+);
+drop policy if exists "room members leave own" on public.room_members;
+create policy "room members leave own" on public.room_members for delete to authenticated using(profile_id=auth.uid());
+grant select,insert,delete on public.room_members to authenticated;
+
+drop policy if exists "rooms read" on public.rooms;
+create policy "rooms read" on public.rooms for select to authenticated using (
+ not is_private or created_by=auth.uid()
+ or exists(select 1 from public.room_members m where m.room_id=rooms.id and m.profile_id=auth.uid())
+);
+drop policy if exists "rooms create public" on public.rooms;
+create policy "rooms create public" on public.rooms for insert to authenticated with check (
+ created_by=auth.uid() and char_length(name) between 2 and 32
+ and char_length(description)<=180 and slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+);
+drop policy if exists "messages read" on public.messages;
+create policy "messages read" on public.messages for select to authenticated using (
+ exists(select 1 from public.rooms r where r.id=room_id and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ ))
+);
+drop policy if exists "messages send as self" on public.messages;
+create policy "messages send as self" on public.messages for insert to authenticated with check (
+ user_id=auth.uid() and exists(select 1 from public.rooms r where r.id=room_id and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ ))
+);
+drop policy if exists "events read" on public.room_events;
+create policy "events read" on public.room_events for select to authenticated using (
+ exists(select 1 from public.rooms r where r.id=room_id and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ ))
+);
+drop policy if exists "event taps read" on public.room_event_taps;
+create policy "event taps read" on public.room_event_taps for select to authenticated using (
+ exists(select 1 from public.room_events e join public.rooms r on r.id=e.room_id where e.id=event_id and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ ))
+);
+create or replace function public.maybe_spawn_room_event(p_room uuid)
+returns public.room_events language plpgsql security definer set search_path=public as $$
+declare e public.room_events;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if not exists(select 1 from public.rooms r where r.id=p_room and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ )) then raise exception 'You are not a member of this cabin'; end if;
+ perform pg_advisory_xact_lock(hashtext(p_room::text));
+ update public.room_events set status='expired' where room_id=p_room and status='active' and ends_at<now();
+ select * into e from public.room_events where room_id=p_room and status='active' and ends_at>now() limit 1;
+ if e.id is not null then return e; end if;
+ if random()>.22 then return null; end if;
+ insert into public.room_events(room_id,event_type,taps_required,ends_at,reward_xp)
+ values(p_room,(array['ship_rat','chandelier','message_bottle','seagull','treasure'])[1+floor(random()*5)::int],
+ 1+floor(random()*7)::int,now()+interval '25 seconds',25+floor(random()*76)::int)
+ returning * into e;
+ return e;
+end $$;
+create or replace function public.tap_room_event(p_event uuid)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare e public.room_events; ids uuid[]; winner uuid;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select * into e from public.room_events where id=p_event for update;
+ if e.id is null or e.status<>'active' or e.ends_at<now() then return jsonb_build_object('status','expired'); end if;
+ if not exists(select 1 from public.rooms r where r.id=e.room_id and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ )) then raise exception 'You are not a member of this cabin'; end if;
+ insert into public.room_event_taps(event_id,user_id) values(p_event,auth.uid());
+ update public.room_events set tap_count=tap_count+1 where id=p_event returning * into e;
+ if e.tap_count>=e.taps_required then
+  select array_agg(user_id) into ids from public.room_event_taps where event_id=p_event;
+  winner:=ids[1+floor(random()*array_length(ids,1))::int];
+  update public.room_events set status='won',winner_id=winner where id=p_event;
+  insert into public.xp_ledger(user_id,amount,reason,source_id)
+  values(winner,e.reward_xp,'Room event: '||e.event_type,p_event::text) on conflict do nothing;
+  update public.profiles set xp=xp+e.reward_xp where id=winner;
+  return jsonb_build_object('status','won','winner_id',winner,'reward_xp',e.reward_xp);
+ end if;
+ return jsonb_build_object('status','tapped','tap_count',e.tap_count,'taps_required',e.taps_required);
+end $$;
+grant execute on function public.maybe_spawn_room_event(uuid) to authenticated;
+grant execute on function public.tap_room_event(uuid) to authenticated;

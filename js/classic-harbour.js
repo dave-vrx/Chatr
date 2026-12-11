@@ -14,11 +14,16 @@ function note(message,ok=false){let n=$('#classicNotice');if(!n){n=document.crea
 function pageHead(icon,title,subtitle){return '<div class="classic-page-head"><span class="classic-page-icon">'+icon+'</span><div><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div></div>'}
 function panel(title,html){return '<section class="classic-panel"><div class="classic-panel-title">'+title+'</div><div class="classic-panel-body">'+html+'</div></section>'}
 function btn(label,action,extra=''){return '<button type="button" class="classic-button '+extra+'" data-action="'+action+'">'+label+'</button>'}
+function shipRank(xp){
+ const levels=[{min:0,name:'Passenger'},{min:250,name:'Deckhand'},{min:750,name:'Sailor'},{min:1750,name:'Boatswain'},{min:3500,name:'Navigator'},{min:6500,name:'Captain'},{min:11000,name:'Commodore'},{min:18000,name:'Admiral'}];
+ const points=Math.max(0,Number(xp)||0);
+ return levels.reduce((current,level)=>points>=level.min?level:current,levels[0]);
+}
 function createShell(){
  const shell=$('.app-shell'),main=$('.main-area');if(!shell||!main)return;
  if(!$('.classic-masthead')){
   const head=document.createElement('header');head.className='classic-masthead';
-  head.innerHTML='<a class="classic-brand" href="#" aria-label="Chatr home"><span class="classic-brand-mark">⚓</span><span class="classic-brand-copy"><strong>chatr<span>.</span></strong><small>THE SOCIAL HARBOUR</small></span></a><nav class="classic-topnav" aria-label="Harbour navigation"><button class="classic-tab active" data-tab="chat">Chat deck</button><button class="classic-tab" data-tab="rooms">Room list</button><button class="classic-tab" data-tab="friends">Shipmates</button><button class="classic-tab" data-tab="logbook">Logbook</button><button class="classic-tab" data-tab="gallery">Photo wall</button><button class="classic-tab" data-tab="clubs">Clubs & Boards</button><button class="classic-tab" data-tab="shipmail">ShipMail</button><button class="classic-tab" data-tab="ranks">Ranks</button><button class="classic-tab" data-tab="profile">My profile</button></nav><div class="classic-userstamp"><b id="classicHeaderUser">Crew member</b><span>Welcome aboard</span></div>';
+  head.innerHTML='<a class="classic-brand" href="#" aria-label="Chatr home"><span class="classic-brand-mark">⚓</span><span class="classic-brand-copy"><strong>chatr<span>.</span></strong><small>THE SOCIAL HARBOUR</small></span></a><nav class="classic-topnav" aria-label="Harbour navigation"><button class="classic-tab active" data-tab="chat">Chat deck</button><button class="classic-tab" data-tab="rooms">Room list</button><button class="classic-tab" data-tab="cabins">Private cabins</button><button class="classic-tab" data-tab="friends">Shipmates</button><button class="classic-tab" data-tab="logbook">Logbook</button><button class="classic-tab" data-tab="gallery">Photo wall</button><button class="classic-tab" data-tab="clubs">Clubs & Boards</button><button class="classic-tab" data-tab="shipmail">ShipMail</button><button class="classic-tab" data-tab="ranks">Ranks</button><button class="classic-tab" data-tab="stats">Statistics</button><button class="classic-tab" data-tab="profile">My profile</button></nav><div class="classic-userstamp"><b id="classicHeaderUser">Crew member</b><span>Welcome aboard</span></div>';
   shell.insertBefore(head,shell.firstChild);
   head.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){e.preventDefault();showTab(t.dataset.tab)}if(e.target.closest('.classic-brand')){e.preventDefault();showTab('chat')}});
  }
@@ -44,17 +49,17 @@ function showTab(tab){
   return;
  }
  $$('.view').forEach(v=>v.classList.remove('active'));
- const crumb=$('#crumb');if(crumb)crumb.textContent=({rooms:'Room list',friends:'Shipmates',logbook:'Logbook',gallery:'Photo wall',clubs:'Clubs & Boards',shipmail:'ShipMail',ranks:'Crew ranks',profile:'My profile'}[tab]||tab);
+ const crumb=$('#crumb');if(crumb)crumb.textContent=({rooms:'Room list',cabins:'Private cabins',friends:'Shipmates',logbook:'Logbook',gallery:'Photo wall',clubs:'Clubs & Boards',shipmail:'ShipMail',ranks:'Crew ranks',stats:'Statistics',profile:'My profile'}[tab]||tab);
  if(screen)screen.hidden=false;
- const render=({rooms:renderRooms,friends:renderFriends,logbook:()=>renderLogbook(profile),gallery:renderGallery,clubs:renderClubs,shipmail:renderShipmail,ranks:renderRanks,profile:renderProfile})[tab];
+ const render=({rooms:renderRooms,cabins:renderCabins,friends:renderFriends,logbook:()=>renderLogbook(profile),gallery:renderGallery,clubs:renderClubs,shipmail:renderShipmail,ranks:renderRanks,stats:renderStats,profile:renderProfile})[tab];
  if(render)render().catch(e=>note('Could not load this section: '+e.message));
 }
 async function refreshRooms(){
- const r=await db.from('rooms').select('id,slug,name,description,is_private,created_at').eq('is_private',false).order('name');
+ const r=await db.from('rooms').select('id,slug,name,description,is_private,created_by,created_at').order('name');
  if(r.error)throw r.error;rooms=r.data||[];
  const list=$('#roomList');if(list){
   list.replaceChildren();
-  rooms.forEach(room=>{const b=document.createElement('button');b.type='button';b.className='room-link';b.classList.toggle('selected',room.name===$('#chatRoomTitle')?.textContent);b.dataset.room=room.name;const h=document.createElement('span');h.className='room-hash';h.textContent='#';b.append(h,document.createTextNode(' '+room.name));const live=document.createElement('i');live.className='room-live';b.append(live);list.append(b)});
+  rooms.forEach(room=>{const b=document.createElement('button');b.type='button';b.className='room-link';b.classList.toggle('selected',room.name===$('#chatRoomTitle')?.textContent);b.dataset.room=room.name;const h=document.createElement('span');h.className='room-hash';h.textContent=room.is_private?'🔒':'#';b.append(h,document.createTextNode(' '+room.name));list.append(b)});
  }
  return rooms;
 }
@@ -65,11 +70,38 @@ function enterRoom(name){
 }
 async function renderRooms(){
  const rows=await refreshRooms();
- const body=rows.map(r=>'<tr><td><b class="classic-username">'+esc(r.name)+'</b></td><td>'+esc(r.description||'Open room for conversation.')+'</td><td><span class="classic-status">PUBLIC</span></td><td>'+btn('Enter room →','enter-room')+'</td></tr>').join('');
- $('#classicScreen').innerHTML=pageHead('⚓','Room list','Choose a public room and join the conversation.')+
- panel('PUBLIC CHAT ROOMS','<table class="classic-table"><thead><tr><th>ROOM</th><th>ABOUT</th><th>TYPE</th><th></th></tr></thead><tbody>'+body+'</tbody></table>')+
- panel('OPEN A NEW ROOM','<form id="createRoomForm" class="classic-form"><label for="newRoomName">Room name</label><input id="newRoomName" name="name" maxlength="32" required placeholder="e.g. The Crow’s Nest"><label for="newRoomDescription">A short description</label><input id="newRoomDescription" name="description" maxlength="180" placeholder="What will people talk about?"><button class="classic-button" type="submit">Create public room</button><small class="classic-muted">Public rooms are visible to all signed-in crew. Private cabins can be added as a separate membership feature.</small></form>');
- // Room buttons are handled by the single delegated click listener below.
+ const body=rows.map(r=>'<tr><td><b class="classic-username">'+(r.is_private?'🔒 ':'# ')+esc(r.name)+'</b></td><td>'+esc(r.description||'Open room for conversation.')+'</td><td><span class="classic-status'+(r.is_private?' new':'')+'">'+(r.is_private?'PRIVATE CABIN':'PUBLIC ROOM')+'</span></td><td><button type="button" class="classic-button" data-action="enter-room" data-name="'+esc(r.name)+'">Enter →</button></td></tr>').join('');
+ $('#classicScreen').innerHTML=pageHead('⚓','Room list','Choose a public room or visit a private cabin you belong to.')+
+ panel('YOUR AVAILABLE ROOMS','<table class="classic-table"><thead><tr><th>ROOM</th><th>ABOUT</th><th>TYPE</th><th></th></tr></thead><tbody>'+body+'</tbody></table>')+
+ panel('OPEN A NEW ROOM','<form id="createRoomForm" class="classic-form"><label for="newRoomName">Room name</label><input id="newRoomName" name="name" maxlength="32" required placeholder="e.g. The Crow’s Nest"><label for="newRoomDescription">A short description</label><input id="newRoomDescription" name="description" maxlength="180" placeholder="What will people talk about?"><label for="newRoomType">Room visibility</label><select id="newRoomType" name="private" class="classic-input"><option value="false">Public room — anyone aboard can join</option><option value="true">Private cabin — invite members only</option></select><button class="classic-button" type="submit">Create room</button><small class="classic-muted">Private cabins are visible only to their owner and invited members.</small></form>');
+}
+async function renderCabins(){
+ const r=await db.from('rooms').select('id,slug,name,description,created_by,created_at').eq('is_private',true).order('name');
+ if(r.error)throw r.error;
+ const owned=(r.data||[]).filter(x=>x.created_by===user.id);
+ const cabins=(r.data||[]).map(x=>'<article class="classic-person-card"><span class="classic-avatar">⚿</span><div class="classic-person-copy"><b>'+esc(x.name)+'</b><small>'+esc(x.description||'A private harbour cabin')+' · '+(x.created_by===user.id?'Cabin owner':'Invited member')+'</small></div><div class="classic-person-actions"><button type="button" class="classic-button" data-action="enter-room" data-name="'+esc(x.name)+'">Enter cabin</button>'+(x.created_by!==user.id?'<button type="button" class="classic-button secondary" data-action="leave-cabin" data-id="'+esc(x.id)+'">Leave</button>':'')+'</div></article>').join('')||'<div class="classic-empty">No private cabins yet. Create one and invite your shipmates.</div>';
+ const options=owned.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+ $('#classicScreen').innerHTML=pageHead('⚿','Private cabins','Invite-only rooms for close friends and smaller conversations.')+
+ '<div class="classic-two-col"><div>'+panel('YOUR PRIVATE CABINS · '+(r.data||[]).length,'<div class="classic-card-grid">'+cabins+'</div>')+panel('CREATE A PRIVATE CABIN','<form id="createRoomForm" class="classic-form"><label for="newCabinName">Cabin name</label><input id="newCabinName" name="name" maxlength="32" required placeholder="e.g. Captain’s Quarters"><label for="newCabinDescription">Description</label><input id="newCabinDescription" name="description" maxlength="180" placeholder="A quiet place for your crew"><input type="hidden" name="private" value="true"><button class="classic-button" type="submit">Create my cabin</button></form>')+'</div><div>'+panel('INVITE A SHIPMATE','<form id="inviteRoomForm" class="classic-form"><label for="inviteCabin">Choose your cabin</label><select id="inviteCabin" name="room_id" class="classic-input" required>'+(options||'<option value="">Create a cabin first</option>')+'</select><label for="inviteUsername">Member username</label><input id="inviteUsername" name="username" maxlength="20" pattern="[A-Za-z0-9_-]+" required placeholder="Their Chatr nickname"><button class="classic-button" type="submit" '+(options?'':'disabled')+'>Send cabin invitation</button></form>')+panel('PRIVATE CABIN RULES','<p class="classic-muted">Only the cabin owner and invited members can see its room, read its messages or tap events inside it. Leaving a cabin removes your access; the owner remains in control of invitations.</p>')+'</div></div>';
+}
+async function renderStats(){
+ const [messages,logs,sent,received,friends,clubCount,cabins,owned,taps]=await Promise.all([
+  db.from('messages').select('id',{count:'exact',head:true}).eq('user_id',user.id),
+  db.from('logbook_entries').select('id',{count:'exact',head:true}).eq('author_id',user.id),
+  db.from('shipmail').select('id',{count:'exact',head:true}).eq('sender_id',user.id),
+  db.from('shipmail').select('id',{count:'exact',head:true}).eq('recipient_id',user.id),
+  db.from('friendships').select('id',{count:'exact',head:true}).eq('status','accepted').or('requester_id.eq.'+user.id+',addressee_id.eq.'+user.id),
+  db.from('club_members').select('club_id',{count:'exact',head:true}).eq('profile_id',user.id),
+  db.from('room_members').select('room_id',{count:'exact',head:true}).eq('profile_id',user.id),
+  db.from('rooms').select('id',{count:'exact',head:true}).eq('created_by',user.id).eq('is_private',true),
+  db.from('room_event_taps').select('id',{count:'exact',head:true}).eq('user_id',user.id)
+ ]);
+ for(const q of [messages,logs,sent,received,friends,clubCount,cabins,owned,taps])if(q.error)throw q.error;
+ const stats=[['Messages sent',messages.count],['Logbook entries',logs.count],['ShipMail sent',sent.count],['ShipMail received',received.count],['Shipmates',friends.count],['Clubs joined',clubCount.count],['Cabins joined',cabins.count],['Cabins created',owned.count],['Harbour events tapped',taps.count]];
+ const tiles=stats.map(([label,value])=>'<article class="classic-stat-card"><b>'+Number(value||0).toLocaleString()+'</b><small>'+label+'</small></article>').join('');
+ $('#classicScreen').innerHTML=pageHead('▤','My statistics','Your activity on the Chatr harbour, counted from shared account records.')+
+ panel('YOUR HARBOUR ACTIVITY','<div class="classic-stat-grid">'+tiles+'</div>')+
+ panel('YOUR CURRENT RANK','<p class="classic-muted">Your ship rank is <b>'+esc(shipRank(profile.xp).name)+'</b>, with <b>'+Number(profile.xp||0).toLocaleString()+' XP</b>. Visit the Ranks page to see how you compare with the whole crew.</p>'+btn('View crew ranks','view-ranks','secondary'));
 }
 async function getFriendship(otherId){
  const r=await db.from('friendships').select('id,requester_id,addressee_id,status').or('and(requester_id.eq.'+user.id+',addressee_id.eq.'+otherId+'),and(requester_id.eq.'+otherId+',addressee_id.eq.'+user.id+')').maybeSingle();
@@ -132,8 +164,8 @@ async function renderShipmail(){
 async function renderRanks(){
  const r=await db.from('profiles').select('id,username,xp,role,status_text').order('xp',{ascending:false}).limit(100);
  if(r.error)throw r.error;
- const rows=(r.data||[]).map((p,i)=>'<tr><td><b>'+(i+1)+'</b></td><td><span class="classic-username" data-action="view-logbook" data-username="'+esc(p.username)+'">'+esc(p.username)+'</span></td><td>'+esc(p.role||'member')+'</td><td><b>'+Number(p.xp||0).toLocaleString()+'</b> XP</td><td>'+(p.id===user.id?'<span class="classic-status">YOU</span>':'')+'</td></tr>').join('');
- $('#classicScreen').innerHTML=pageHead('♛','Crew ranks','The harbour leaderboard, ranked by shared experience points.')+panel('TOP CHATTERS','<table class="classic-table"><thead><tr><th>RANK</th><th>CHATTER</th><th>ROLE</th><th>EXPERIENCE</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>');
+ const rows=(r.data||[]).map((p,i)=>'<tr><td><b>'+(i+1)+'</b></td><td><span class="classic-username" data-action="view-logbook" data-username="'+esc(p.username)+'">'+esc(p.username)+'</span></td><td>'+esc(shipRank(p.xp).name)+'</td><td>'+esc(p.role||'member')+'</td><td><b>'+Number(p.xp||0).toLocaleString()+'</b> XP</td><td>'+(p.id===user.id?'<span class="classic-status">YOU</span>':'')+'</td></tr>').join('');
+ $('#classicScreen').innerHTML=pageHead('♛','Crew ranks','Build experience as you chat, make friends and explore the harbour.')+panel('TOP CHATTERS','<table class="classic-table"><thead><tr><th>PLACE</th><th>CHATTER</th><th>SHIP RANK</th><th>ACCOUNT ROLE</th><th>EXPERIENCE</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>');
 }
 async function renderGallery(){
  const r=await db.from('logbook_entries').select('id,profile_id,author_id,body,media_url,created_at').not('media_url','is',null).order('created_at',{ascending:false}).limit(80);
@@ -170,7 +202,7 @@ async function renderClubBoard(clubId){
  (replies.data||[]).forEach(x=>{if(!byPost.has(x.post_id))byPost.set(x.post_id,[]);byPost.get(x.post_id).push(x)});
  const topics=(posts.data||[]).map(p=>{
   const replyHtml=(byPost.get(p.id)||[]).map(x=>'<article class="classic-log-entry"><b>'+esc(byId.get(x.author_id)||'Crew member')+'</b><p>'+esc(x.body)+'</p><small>'+date(x.created_at)+'</small></article>').join('');
-  const replyForm=isMember?'<form id="clubReplyForm" class="classic-form" style="margin-top:8px"><input type="hidden" name="post_id" value="'+esc(p.id)+'"><textarea name="body" maxlength="1500" rows="2" required placeholder="Reply to this topic…"></textarea><button class="classic-button secondary" type="submit">Post reply</button></form>':'';
+  const replyForm=isMember?'<form id="clubReplyForm-'+p.id+'" class="classic-form" style="margin-top:8px"><input type="hidden" name="post_id" value="'+esc(p.id)+'"><textarea name="body" maxlength="1500" rows="2" required placeholder="Reply to this topic…"></textarea><button class="classic-button secondary" type="submit">Post reply</button></form>':'';
   return '<article class="classic-log-entry"><b>'+esc(p.title)+'</b><small>Started by '+esc(byId.get(p.author_id)||'Crew member')+' · '+date(p.created_at)+'</small><p>'+esc(p.body)+'</p>'+replyHtml+replyForm+'</article>';
  }).join('')||'<div class="classic-empty">No topics yet. Start the first discussion in this club.</div>';
  $('#classicScreen').innerHTML=pageHead('♧',c.data.name,c.data.description||'Club message board')+
@@ -182,7 +214,7 @@ async function renderProfile(){
  const r=await db.from('profiles').select('id,username,bio,status_text,role,xp,created_at,avatar_url').eq('id',user.id).single();
  if(r.error)throw r.error;profile=r.data;
  $('#classicScreen').innerHTML=pageHead('⚓','My profile','Your personal identity aboard the Chatr harbour.')+
- '<div class="classic-two-col"><div>'+panel('YOUR LOGBOOK IDENTITY','<div class="classic-profile">'+(safeSrc(profile.avatar_url)?'<img class="classic-profile-avatar" src="'+safeSrc(profile.avatar_url)+'" alt="">':'<span class="classic-profile-avatar">'+esc(profile.username.charAt(0).toUpperCase())+'</span>')+'<div class="classic-profile-meta"><h2>'+esc(profile.username)+'</h2><p><span class="classic-online-dot"></span> '+esc(profile.status_text||'Around the harbour')+'</p><p>Rank: '+esc(profile.role)+' · '+Number(profile.xp||0).toLocaleString()+' XP</p><p>Joined '+date(profile.created_at)+'</p></div></div>')+panel('EDIT YOUR PROFILE','<form id="profileForm" class="classic-form"><label for="profileBio">About me</label><textarea id="profileBio" name="bio" maxlength="500">'+esc(profile.bio||'')+'</textarea><label for="profileStatus">Current status</label><input id="profileStatus" name="status" maxlength="100" value="'+esc(profile.status_text||'')+'"><label for="profileAvatar">Profile picture</label><input id="profileAvatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="classic-muted">JPG, PNG, WebP or GIF · up to 25 MB</small><button class="classic-button" type="submit">Save profile</button></form>')+'</div><div>'+panel('YOUR ACCOUNT','<p class="classic-muted">Username: <b>'+esc(profile.username)+'</b></p><p class="classic-muted">Account role: '+esc(profile.role)+'</p><p class="classic-muted">Experience: '+Number(profile.xp||0).toLocaleString()+' XP</p><p class="classic-muted">Your profile is shared with signed-in members of the harbour.</p>')+'</div></div>';
+ '<div class="classic-two-col"><div>'+panel('YOUR LOGBOOK IDENTITY','<div class="classic-profile">'+(safeSrc(profile.avatar_url)?'<img class="classic-profile-avatar" src="'+safeSrc(profile.avatar_url)+'" alt="">':'<span class="classic-profile-avatar">'+esc(profile.username.charAt(0).toUpperCase())+'</span>')+'<div class="classic-profile-meta"><h2>'+esc(profile.username)+'</h2><p><span class="classic-online-dot"></span> '+esc(profile.status_text||'Around the harbour')+'</p><p>Ship rank: '+esc(shipRank(profile.xp).name)+' · '+Number(profile.xp||0).toLocaleString()+' XP</p><p>Account role: '+esc(profile.role||'member')+'</p><p>Joined '+date(profile.created_at)+'</p></div></div>')+panel('EDIT YOUR PROFILE','<form id="profileForm" class="classic-form"><label for="profileBio">About me</label><textarea id="profileBio" name="bio" maxlength="500">'+esc(profile.bio||'')+'</textarea><label for="profileStatus">Current status</label><input id="profileStatus" name="status" maxlength="100" value="'+esc(profile.status_text||'')+'"><label for="profileAvatar">Profile picture</label><input id="profileAvatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="classic-muted">JPG, PNG, WebP or GIF · up to 25 MB</small><button class="classic-button" type="submit">Save profile</button></form>')+'</div><div>'+panel('YOUR ACCOUNT','<p class="classic-muted">Username: <b>'+esc(profile.username)+'</b></p><p class="classic-muted">Account role: '+esc(profile.role)+'</p><p class="classic-muted">Experience: '+Number(profile.xp||0).toLocaleString()+' XP</p><p class="classic-muted">Your profile is shared with signed-in members of the harbour.</p>')+'</div></div>';
 }
 async function refreshShipmail(){
  const r=await db.from('shipmail').select('id,read_at').eq('recipient_id',user.id).is('read_at',null);
@@ -209,7 +241,12 @@ async function handleClick(e){
  const b=e.target.closest('[data-action]');if(!b)return;
  const action=b.dataset.action;
  try{
-  if(action==='enter-room'){const row=b.closest('tr');const name=row?.querySelector('td b')?.textContent;if(name)enterRoom(name)}
+  if(action==='enter-room'){const name=b.dataset.name||b.closest('tr')?.querySelector('td b')?.textContent?.replace(/^[🔒#]\s*/,'');if(name)enterRoom(name)}
+  if(action==='view-ranks'){showTab('ranks')}
+  if(action==='leave-cabin'){
+   const r=await db.from('room_members').delete().eq('room_id',b.dataset.id).eq('profile_id',user.id);if(r.error)throw r.error;
+   await refreshRooms();await renderCabins();note('You have left the private cabin.',true)
+  }
   if(action==='view-logbook'){const username=b.dataset.username;if(username){showTab('logbook');const p=await db.from('profiles').select('id,username,bio,status_text,role,xp,created_at,avatar_url').eq('username',username).single();if(p.error)throw p.error;await renderLogbook(p.data)}}
   if(action==='add-friend'||action==='accept-friend'){
    b.disabled=true;
@@ -235,11 +272,22 @@ async function handleSubmit(e){
    if(name.length<2||name.length>32)throw new Error('Room names must be 2–32 characters.');
    const slug=name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
    if(!slug)throw new Error('Choose a room name containing letters or numbers.');
-   const r=await db.from('rooms').insert({slug,name,description,is_private:false,created_by:user.id}).select().single();
-   if(r.error)throw r.error;await refreshRooms();note('Your room "'+name+'" has been created.',true);enterRoom(name);
+   const is_private=String(d.get('private')||'false')==='true';
+   const r=await db.from('rooms').insert({slug,name,description,is_private,created_by:user.id}).select().single();
+   if(r.error)throw r.error;
+   if(is_private){const member=await db.from('room_members').insert({room_id:r.data.id,profile_id:user.id,invited_by:user.id});if(member.error)throw member.error}
+   await refreshRooms();note('Your '+(is_private?'private cabin ':'public room ')+'"'+name+'" has been created.',true);enterRoom(name);
   }
   if(f.id==='friendSearchForm'){
    e.preventDefault();const q=String(new FormData(f).get('q')||'').trim();await searchPeople(q);
+  }
+  if(f.id==='inviteRoomForm'){
+   e.preventDefault();const d=new FormData(f),room_id=String(d.get('room_id')||''),username=String(d.get('username')||'').trim();
+   if(!room_id||!username)throw new Error('Choose one of your cabins and enter a username.');
+   const target=await db.from('profiles').select('id,username').ilike('username',username).single();if(target.error)throw new Error('No member found with the username "'+username+'".');
+   if(target.data.id===user.id)throw new Error('You already own this cabin.');
+   const invite=await db.from('room_members').insert({room_id,profile_id:target.data.id,invited_by:user.id});if(invite.error){if(invite.error.code==='23505')throw new Error('That member already has access to this cabin.');throw invite.error}
+   f.reset();await refreshRooms();await renderCabins();note('Invitation sent to '+target.data.username+'.',true)
   }
   if(f.id==='logbookForm'){
    e.preventDefault();const d=new FormData(f),body=String(d.get('body')||'').trim(),file=f.querySelector('[name="media"]')?.files?.[0];if(!body&&!file)throw new Error('Write a message or choose a photo/video first.');
@@ -276,7 +324,7 @@ async function handleSubmit(e){
    const r=await db.from('club_posts').insert({club_id:activeClubId,author_id:user.id,title,body});if(r.error)throw r.error;
    await renderClubBoard(activeClubId);note('Your topic has been published.',true);
   }
-  if(f.id==='clubReplyForm'){
+  if(f.id.startsWith('clubReplyForm-')){
    e.preventDefault();const d=new FormData(f),post_id=Number(d.get('post_id')),body=String(d.get('body')||'').trim();
    if(!Number.isSafeInteger(post_id)||!body)throw new Error('Write a reply before posting.');
    const r=await db.from('club_replies').insert({post_id,author_id:user.id,body});if(r.error)throw r.error;

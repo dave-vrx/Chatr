@@ -139,3 +139,19 @@ body.chatr-classic .member-avatar{width:27px;height:27px;flex:none;display:block
 
 /* Keep the chat workspace free of promotional/demo tiles. */
 body.chatr-classic .mini-event{display:none}
+
+/* The classic shell uses the entire canvas: no shop rail or promotional tiles. */
+body.chatr-classic .app-shell{grid-template-columns:220px minmax(0,1fr)}
+body.chatr-classic .right-rail{display:none!important}
+body.chatr-classic .side-nav{display:none!important}
+body.chatr-classic .side-label:not(.rooms-label){display:none!important}
+body.chatr-classic .rooms-label{margin-top:10px!important}
+body.chatr-classic .room-side-card,body.chatr-classic .mini-event{display:none!important}
+
+/* Private cabins and account statistics. */
+.classic-topnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.classic-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.classic-stat-card{padding:15px;border:1px solid #d0dfd6;border-radius:4px;background:linear-gradient(#fff,#f3f8f1);display:grid;gap:5px;min-height:73px}
+.classic-stat-card b{color:#2c6f83;font:700 23px Georgia}
+.classic-stat-card small{color:#718980;font:10px Tahoma}
+@media(max-width:760px){.classic-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
