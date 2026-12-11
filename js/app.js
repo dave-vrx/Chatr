@@ -512,3 +512,19 @@ if(currentProfile&&currentProfile.username.toLowerCase()==='dave'){
   const guestHint=view.querySelector('.guestbook-compose');if(guestHint){const p=document.createElement('p');p.className='logbook-sign-hint';p.textContent='A logbook is a little piece of your cabin. Leave a kind note for the owner to find.';guestHint.before(p)}
  }
 })();
+
+
+/* Chatr signature identity: boat-and-conversation mark + illustrated harbour hero. */
+(function(){
+ const boatMark='<svg viewBox="0 0 64 64" role="img" aria-label="Chatr boat logo"><path d="M8 42h48l-7 11H18z" fill="#8a6042" stroke="#31586a" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 8v33" stroke="#31586a" stroke-width="3" stroke-linecap="round"/><path d="M28 12 12 35h16z" fill="#fff8e9" stroke="#477f95" stroke-width="2"/><path d="M35 15 51 35H35z" fill="#79aaa4" stroke="#477f95" stroke-width="2"/><path d="M22 27h-9" stroke="#31586a" stroke-width="2"/><path d="M22 27c-5-7-13-3-12 3 1 5 8 6 12 1" fill="#fffdf6" stroke="#477f95" stroke-width="2"/><circle cx="16" cy="30" r="1.4" fill="#31586a"/><path d="M5 56c8-4 14 4 22 0s14 4 22 0 8 0 10 0" fill="none" stroke="#5d9b9a" stroke-width="2.5" stroke-linecap="round"/></svg>';
+ const brand=document.querySelector('.brand');
+ if(brand){const mark=brand.querySelector('.brand-mark');if(mark){mark.innerHTML=boatMark;mark.classList.add('boat-brand-mark')}const small=brand.querySelector('small');if(small)small.textContent='THE FRIENDLY FLEET'}
+ const hero=document.querySelector('#view-lounge .hero-card');
+ if(hero){
+  const kicker=hero.querySelector('.hero-kicker');if(kicker)kicker.innerHTML='<span>⚓</span> SEASON 01 · THE WINTER SOCIAL';
+  const heading=hero.querySelector('.hero-copy h2');if(heading)heading.innerHTML='Your next great<br><span>conversation</span> sets sail here.';
+  const copy=hero.querySelector('.hero-copy p');if(copy)copy.textContent='Meet familiar faces, discover new shipmates and share a little harbour magic.';
+  const art=hero.querySelector('.hero-art');
+  if(art)art.innerHTML='<div class="boat-sky-glow"></div><div class="boat-chat-bubble bubble-a">hello! <i>•••</i></div><div class="boat-chat-bubble bubble-b">ahoy! <i>♡</i></div><svg class="hero-sailing-boat" viewBox="0 0 430 250" role="img" aria-label="A little sailing boat carrying friendly chat bubbles"><path class="boat-wave wave-one" d="M14 204q38-17 76 0t76 0 76 0 76 0 76 0"/><path class="boat-wave wave-two" d="M30 224q32-12 64 0t64 0 64 0 64 0 64 0"/><path d="M208 33v151" class="boat-mast"/><path d="M198 44 111 163h87z" class="boat-sail sail-cream"/><path d="M218 56 301 163h-83z" class="boat-sail sail-sea"/><path d="M107 176h203l-25 35H137z" class="boat-hull"/><path d="M208 22v-9m-5 4h10" class="boat-flag"/><circle cx="208" cy="8" r="5" class="boat-sun"/><path d="M164 189q45 12 90 0" class="boat-deck-line"/></svg><span class="boat-floating-xp">✦ +XP</span><span class="boat-floating-anchor">⚓</span>';
+ }
+})();

@@ -206,3 +206,34 @@ body{background:#e9e2d1!important;color:#344b55;font-family:Tahoma,Verdana,sans-
 .pet-harbour{border:1px solid #d8c9aa;border-radius:10px;background:#fffdf5}
 .team-row{background:#fbf8ef;border-color:#ded3bd}
 @media(max-width:760px){.chatr-harbour-banner{margin:0 10px 14px;padding:17px;min-height:165px}.harbour-copy{max-width:100%;padding-right:10px}.harbour-copy h2{font-size:21px}.harbour-illustration{opacity:.32;width:65%}.harbour-links{gap:5px}.harbour-links button{font-size:9px}.harbour-kicker{font-size:8px}}
+
+
+/* Signature Chatr boat identity and harbour conversation hero */
+.brand-mark.boat-brand-mark{width:40px;height:40px;display:grid;place-items:center;padding:4px;background:linear-gradient(145deg,#d6e7e6,#b8d4d5);border:1px solid #9dbfc2;border-radius:11px;box-shadow:0 2px 0 #9ab4ad}
+.brand-mark.boat-brand-mark svg{width:100%;height:100%;display:block}
+.brand{gap:10px}
+.hero-card{isolation:isolate;min-height:260px;overflow:hidden;background:linear-gradient(112deg,#d4e5e9 0%,#d9e9e7 52%,#b7d6d5 100%)}
+.hero-card:after{content:"";position:absolute;inset:auto 0 0;height:38%;z-index:-1;background:linear-gradient(180deg,transparent,#9fc5c4aa)}
+.hero-copy{position:relative;z-index:4}
+.hero-copy h2{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.6px}
+.hero-copy h2 span{color:#397f83}
+.hero-art{right:2%;width:46%;height:100%;display:block;overflow:visible}
+.hero-art .orbit{display:none}
+.hero-art .planet{display:none}
+.hero-sailing-boat{position:absolute;right:7%;bottom:1%;width:min(100%,440px);height:96%;overflow:visible;filter:drop-shadow(0 12px 10px #31586a25)}
+.boat-mast{stroke:#765c43;stroke-width:6;stroke-linecap:round}
+.boat-sail{stroke:#6c9293;stroke-width:2.5;stroke-linejoin:round}
+.sail-cream{fill:#fff9e9}.sail-sea{fill:#77aaa5}
+.boat-hull{fill:#8b654a;stroke:#5c4939;stroke-width:4;stroke-linejoin:round}
+.boat-flag{stroke:#477f95;stroke-width:3;stroke-linecap:round}
+.boat-sun{fill:#f2d79a;stroke:#fff5d7;stroke-width:5}
+.boat-deck-line{fill:none;stroke:#d9b58a;stroke-width:3;stroke-linecap:round}
+.boat-wave{fill:none;stroke:#5d9b9a;stroke-width:5;stroke-linecap:round;opacity:.8}
+.wave-two{stroke:#8cbdb5;stroke-width:3;opacity:.85}
+.boat-sky-glow{position:absolute;right:19%;top:10%;width:145px;height:145px;border-radius:50%;background:radial-gradient(circle,#fffdf0 0,#f3e3bd 42%,#f3e3bd00 72%);opacity:.8}
+.boat-chat-bubble{position:absolute;z-index:3;padding:9px 14px;border:1px solid #a9c9c8;border-radius:14px 14px 14px 4px;background:#fffdf3;color:#426c76;font:700 11px Tahoma;box-shadow:0 5px 14px #31586a1b}
+.boat-chat-bubble i{display:block;font-size:8px;font-style:normal;letter-spacing:2px;color:#7caeaa}
+.bubble-a{right:57%;top:22%}.bubble-b{right:7%;top:45%;transform:rotate(5deg)}
+.boat-floating-xp,.boat-floating-anchor{position:absolute;z-index:3;display:grid;place-items:center;width:42px;height:42px;border:1px solid #b9d0c7;border-radius:50%;background:#fffdf1;color:#6a938c;box-shadow:0 4px 10px #31586a18}
+.boat-floating-xp{right:5%;top:15%;font-size:10px}.boat-floating-anchor{left:9%;bottom:18%;font-size:20px}
+@media(max-width:720px){.hero-card{min-height:260px}.hero-art{right:-8%;width:60%;opacity:.82}.hero-copy{max-width:75%}.hero-copy h2{font-size:23px}.bubble-b{display:none}.boat-floating-anchor{display:none}}
