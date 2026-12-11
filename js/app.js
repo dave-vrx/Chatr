@@ -403,3 +403,91 @@ ensureVoicePanel=function(){
  const priorProgress=renderProgress;renderProgress=function(){priorProgress();renderBridge()};
  renderCrew();renderLogbook();renderMail();renderBridge();
 })();
+
+/* Owner console and community team roles (local preview only; enforce server-side before production). */
+(function(){
+ const OWNER='dave', OWNER_PIN='996221', ROLES={
+  owner:{label:'FOUNDER',color:'#8b5cf6',weight:4},
+  admin:{label:'ADMIN',color:'#dc4778',weight:3},
+  moderator:{label:'MODERATOR',color:'#168c9b',weight:2},
+  helper:{label:'COMMUNITY HELPER',color:'#b7791f',weight:1},
+  member:{label:'MEMBER',color:'#718096',weight:0}
+ };
+ const profiles=()=>safeProfiles();
+ const save=()=>saveProfiles(profiles());
+ const me=()=>currentProfile?.username?.toLowerCase()||'';
+ const isOwner=()=>me()===OWNER&&currentProfile?.role==='owner';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function roleOf(p){return ROLES[p?.role]||ROLES.member}
+ function setRole(p,role,color){p.role=role;if(color)p.roleColor=color;else delete p.roleColor}
+ function roleBadge(p){const r=roleOf(p),color=p?.roleColor||r.color;return '<span class="chatr-role-badge" style="--role-color:'+esc(color)+'">'+esc(r.label)+'</span>'}
+ function applyIdentity(){
+  if(!currentProfile)return;
+  const role=roleOf(currentProfile),color=currentProfile.roleColor||role.color;
+  document.documentElement.style.setProperty('--my-role-color',color);
+  const name=$('.profile-name-row h1');if(name){name.dataset.role=role.label;name.style.color=color}
+  const mini=$('#openProfile .profile-mini-copy b');if(mini)mini.style.color=color;
+  $$('#messages .msg-meta b').forEach(el=>{if(el.textContent.trim().toLowerCase()===me()){el.style.color=color}});
+  $$('.chatr-role-badge').forEach(el=>el.remove());
+  $$('#messages .msg-meta').forEach(meta=>{const who=meta.querySelector('b');if(who&&who.textContent.trim().toLowerCase()===me())meta.append(document.createTextNode(' '),Object.assign(document.createElement('span'),{className:'chatr-role-badge',textContent:role.label,style:'--role-color:'+color}))});
+ }
+ function mount(){
+  const nav=$('.side-nav'),main=$('.main-area');if(!nav||!main)return;
+  if(!$('#view-admin')){
+   const b=document.createElement('button');b.className='nav-item';b.dataset.view='admin';b.innerHTML='<span>🛡️</span> Crew control';nav.append(b);
+   const view=document.createElement('section');view.className='view';view.id='view-admin';
+   view.innerHTML='<div class="page-heading"><div class="eyebrow">FOUNDER’S DECK</div><h1>Crew <span>control.</span></h1><p>Manage trusted team roles, moderation access and standout profile colours.</p></div><section class="panel admin-panel"><div class="panel-heading"><div><div class="eyebrow">TEAM DIRECTORY</div><h2>People & permissions</h2></div><span class="quest-counter">OWNER ACCESS</span></div><div id="teamDirectory" class="team-directory"></div><small class="local-note">Changes are stored in this browser only. Real moderation permissions require a server-authoritative account system.</small></section><section class="panel admin-panel"><div class="eyebrow">APPOINT A TEAM MEMBER</div><h2>Grant a role</h2><label class="field-label" for="teamUsername">Exact username</label><input class="field-input" id="teamUsername" maxlength="20" placeholder="Username already registered here"><label class="field-label" for="teamRole">Role</label><select class="field-input" id="teamRole"><option value="helper">Community Helper</option><option value="moderator">Moderator</option><option value="admin">Administrator</option><option value="member">Remove elevated role</option></select><label class="field-label" for="teamColor">Standout name colour</label><input class="field-input" id="teamColor" type="color" value="#168c9b"><button class="button button-primary" id="saveTeamRole">Save team appointment</button><p class="local-note">Helpers receive a visible badge; moderators and admins receive their role marker. The production app must enforce each permission on the backend.</p></section>';
+   main.append(view);
+  }
+ }
+ function renderTeam(){
+  const host=$('#teamDirectory');if(!host)return;
+  const all=Object.values(profiles()).sort((a,b)=>(roleOf(b).weight-roleOf(a).weight)||a.username.localeCompare(b.username));
+  host.innerHTML=all.length?all.map(p=>'<div class="team-row"><div class="team-person"><b style="color:'+esc(p.roleColor||roleOf(p).color)+'">'+esc(p.username)+'</b>'+roleBadge(p)+'</div><small>'+esc(roleOf(p).label)+'</small></div>').join(''):'<div class="friend-empty">No local profiles yet.</div>';
+ }
+ function canSee(){return isOwner()}
+ function refreshAccess(){
+  const nav=$('[data-view="admin"]');if(nav)nav.style.display=canSee()?'flex':'none';
+  if(state.view==='admin'&&!canSee())showView('lounge');
+  applyIdentity();
+ }
+ // Require the owner PIN before the existing registration handler can create/sign into Dave.
+ document.addEventListener('submit',e=>{
+  if(e.target.id!=='registerForm')return;
+  const name=cleanUsername($('#registerUsername')?.value||'').toLowerCase();
+  if(name!==OWNER)return;
+  const pin=$('#ownerPin')?.value||'';
+  if(pin!==OWNER_PIN){e.preventDefault();e.stopImmediatePropagation();toast('Owner PIN required to enter as Dave.');$('#ownerPin')?.focus();return}
+  const p=profiles();const existing=p[OWNER]||{username:'Dave',bio:'Founder of Chatr. Made by Dave-VR.'};
+  setRole(existing,'owner','#8b5cf6');p[OWNER]=existing;saveProfiles(p);
+ },true);
+ const addPin=()=>{
+  const form=$('#registerForm');if(!form||$('#ownerPin'))return;
+  const label=document.createElement('label');label.htmlFor='ownerPin';label.id='ownerPinLabel';label.textContent='Founder PIN (Dave only)';label.style.display='none';
+  const input=document.createElement('input');input.id='ownerPin';input.type='password';input.inputMode='numeric';input.maxLength=6;input.placeholder='6-digit founder PIN';input.autocomplete='off';input.style.display='none';
+  form.insertBefore(label,form.querySelector('button'));form.insertBefore(input,form.querySelector('button'));
+  $('#registerUsername').addEventListener('input',()=>{const show=cleanUsername($('#registerUsername').value).toLowerCase()===OWNER;label.style.display=show?'block':'none';input.style.display=show?'block':'none';if(!show)input.value=''});
+ };
+ addPin();
+ document.addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]')?.dataset.view;
+  if(v==='admin'){if(!canSee()){toast('The Founder’s Deck is restricted.');return}setTimeout(renderTeam,0)}
+  if(e.target.id==='saveTeamRole'){
+   if(!canSee())return;
+   const name=cleanUsername($('#teamUsername').value),key=name.toLowerCase(),p=profiles(),target=p[key],role=$('#teamRole').value,color=$('#teamColor').value;
+   if(!name||!target){toast('That username is not registered on this browser yet.');return}
+   if(key===OWNER){toast('The founder role cannot be changed.');return}
+   setRole(target,role,color);p[key]=target;saveProfiles(p);renderTeam();toast(name+' is now '+roleOf(target).label+'.');
+  }
+ });
+ const priorShow=showView;showView=function(v){if(v==='admin'&&!canSee()){toast('Founder access only.');return}priorShow(v);if(v==='admin')renderTeam()};
+ const priorSetup=setupAccountControls;setupAccountControls=function(){priorSetup();const p=profiles();if(me()===OWNER&&currentProfile){setRole(currentProfile,'owner','#8b5cf6');p[OWNER]=currentProfile;saveProfiles(p)}refreshAccess()};
+ const priorIdentity=updateIdentity;updateIdentity=function(){priorIdentity();refreshAccess()};
+ mount();refreshAccess();
+})();
+
+/* Founder boot guard: ask for the PIN on every fresh page load as well. */
+if(currentProfile&&currentProfile.username.toLowerCase()==='dave'){
+ const p=profiles();setRole(currentProfile,'owner','#8b5cf6');p.dave=currentProfile;saveProfiles(p);
+ showAuth();setTimeout(()=>{const u=$('#registerUsername');if(u){u.value='Dave';u.dispatchEvent(new Event('input',{bubbles:true}))}},0);
+}
