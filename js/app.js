@@ -114,7 +114,7 @@ async function joinVoiceCall(){
   const slug=state.room.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'lobby';
   callRoom='chatr-public-'+slug;
   $('#jitsiContainer').innerHTML='';
-  const options={roomName:callRoom,parentNode:$('#jitsiContainer'),width:'100%',height:440, userInfo:{displayName:currentProfile.username}, configOverwrite:{prejoinConfig:{enabled:false},startWithAudioMuted:true,startWithVideoMuted:true,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','chat','participants-pane','tileview','hangup'],SHOW_JITSI_WATERMARK:true,DEFAULT_REMOTE_DISPLAY_NAME:'Chatr member'}};
+  const options={roomName:callRoom,parentNode:$('#jitsiContainer'),width:'100%',height:440, userInfo:{displayName:currentProfile.username}, configOverwrite:{prejoinConfig:{enabled:false},startWithAudioMuted:true,startWithVideoMuted:true,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','chat','participants-pane','tileview','hangup'],SHOW_JITSI_WATERMARK:false,SHOW_WATERMARK_FOR_GUESTS:false,DEFAULT_REMOTE_DISPLAY_NAME:'Chatr member'}};
   jitsiApi=new window.JitsiMeetExternalAPI('meet.jit.si',options);
   jitsiApi.addListener('videoConferenceJoined',()=>{voiceStatus('Connected to '+state.room+'. Mic and camera are muted until you turn them on.');$('#toggleMic').disabled=false;$('#toggleCam').disabled=false;$('#leaveVoice').disabled=false;join.disabled=true;join.textContent='Connected'});
   jitsiApi.addListener('participantJoined',()=>voiceStatus('Connected to '+state.room+'. More people are in the room call.'));
