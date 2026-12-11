@@ -163,3 +163,46 @@ body{background:#eaf0f4;font-size:13px;color:#344c5c}
 .chatr-role-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-left:5px;padding:3px 7px;border:1px solid color-mix(in srgb,var(--role-color) 45%,white);border-radius:999px;background:color-mix(in srgb,var(--role-color) 12%,white);color:var(--role-color);font:700 8px/1 Tahoma,Verdana,sans-serif;letter-spacing:.55px;white-space:nowrap}
 .team-directory{display:grid;gap:7px;margin:14px 0}.team-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid #dbe5ea;border-radius:7px;background:#f8fbfc}.team-person{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.team-person>b{font-size:12px}.team-row>small{font-size:9px;color:#82949e}.admin-panel{padding:18px;margin:14px 0}.admin-panel h2{margin:6px 0 12px;color:#45677a;font:700 18px Tahoma,Verdana,sans-serif}.admin-panel .field-input[type=color]{height:42px;padding:4px;max-width:110px}.admin-panel .button{margin-top:12px}
 body.soft-dark .team-row{background:#303849;border-color:#485267}body.soft-dark .team-row>small{color:#b4bfd0}
+
+/* CHATR HARBOUR SKIN — original nautical theme across every view */
+:root{--sea-ink:#24475a;--sea-blue:#477f95;--sea-teal:#5d9b9a;--sand:#f4ecd9;--paper:#fffdf6;--rope:#c7aa78;--harbour-line:#d9cdb4}
+body{background:#e9e2d1!important;color:#344b55;font-family:Tahoma,Verdana,sans-serif}
+.ambient,.grain{opacity:.08}
+.app-shell{background:linear-gradient(180deg,#f8f3e7 0%,#efe7d5 100%);border:1px solid #d7c9ac;box-shadow:0 18px 60px #4d46351c}
+.sidebar{background:linear-gradient(180deg,#f5efdf,#e9e0cc);border-right:1px solid #d7c9ac}
+.brand{color:#24475a}.brand-mark{background:linear-gradient(145deg,#477f95,#79aaa4);color:white;border-radius:50%}
+.brand small{color:#71847e}.side-label,.eyebrow{color:#8b7855;letter-spacing:1.3px}
+.nav-item{color:#536b70;border-radius:6px}.nav-item.active,.nav-item:hover{background:#dce9e4;color:#245a64}
+.room-link{border-radius:5px;color:#5d6f6d}.room-link.selected{background:#dbe8e3;color:#245a64}
+.topbar{background:#fbf8efdc;border-bottom:1px solid #e1d6c1;backdrop-filter:blur(10px)}
+.main-area{background:linear-gradient(180deg,#fbf8ef 0%,#f5f0e4 100%)}
+.panel,.room-card,.level-card,.wallet-bar,.profile-page-card,.empty-state,.shop-item{background:#fffdf7;border:1px solid #ded3bd;box-shadow:0 3px 12px #64573b0a;border-radius:9px}
+.panel-heading h2,.page-heading h1,.section-heading h2{color:#31586a}
+.page-heading h1 span,.welcome-row h1 span{color:#57918e}
+.button-primary{background:linear-gradient(135deg,#477f95,#5e9b98);box-shadow:0 4px 10px #477f9526}
+.button-outline{border-color:#9eb8ae;color:#416f70}
+.chat-layout,.chat-main,.members-panel{background:#fbf8ef}
+.chat-titlebar,.chat-topic{background:#f3ecdc;border-color:#dfd2b9}
+.messages{background:#fffdf7}.composer{background:#f4eedf;border-color:#d8cbb2}
+.composer input,.field-input,.fleet-add input,.inline-compose input{background:#fffdf7;border:1px solid #d6c8ad;color:#354e58}
+.message .msg-body p{color:#465b60}.member{color:#526a6d}
+.right-rail{background:#f1eadb;border-left:1px solid #d9cdb7}
+.chatr-harbour-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:178px;margin:0 24px 18px;padding:23px 28px;overflow:hidden;border:1px solid #c9d4c5;border-radius:10px;background:linear-gradient(110deg,#e4eee3 0%,#d7e9e5 54%,#b9d7d4 100%);box-shadow:inset 0 -5px #b3c9bc}
+.harbour-copy{position:relative;z-index:2;max-width:62%}.harbour-kicker{font-size:9px;font-weight:bold;letter-spacing:1.5px;color:#71866e}.harbour-copy h2{margin:9px 0 5px;color:#294f5e;font:700 25px Georgia,serif}.harbour-copy h2 em{font-style:normal;color:#477f80}.harbour-copy p{margin:0;color:#5d7778;font-size:12px}.harbour-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}.harbour-links button{padding:6px 10px;border:1px solid #a9c3b7;border-radius:20px;background:#f8f7e9;color:#416e6d;font-size:10px;cursor:pointer}
+.harbour-illustration{position:absolute;right:0;bottom:0;width:42%;height:100%;overflow:hidden;background:linear-gradient(#dcebe4 0 52%,#a9d0cb 53% 100%)}
+.harbour-sun{position:absolute;right:22%;top:16px;width:46px;height:46px;border-radius:50%;background:#f3dca3;box-shadow:0 0 0 10px #f3dca333}
+.harbour-cloud{position:absolute;width:55px;height:12px;border-radius:30px;background:#ffffff80}.harbour-cloud:before,.harbour-cloud:after{content:"";position:absolute;bottom:0;border-radius:50%;background:inherit}.harbour-cloud:before{left:10px;width:20px;height:20px}.harbour-cloud:after{left:27px;width:15px;height:15px}.cloud-a{top:35px;left:15%}.cloud-b{top:62px;right:10%;transform:scale(.7)}
+.harbour-mast{position:absolute;z-index:2;right:31%;bottom:48px;width:4px;height:92px;background:#795f43;transform:rotate(2deg)}
+.harbour-sail{position:absolute;z-index:2;bottom:70px;border-style:solid}.sail-back{right:31%;border-width:0 0 75px 57px;border-color:transparent transparent #f9f2dd transparent}.sail-front{right:31%;border-width:0 50px 61px 0;border-color:transparent #fffaf0 transparent transparent;transform:translateX(-4px)}
+.harbour-hull{position:absolute;z-index:3;right:18%;bottom:38px;width:140px;height:23px;background:#855f47;border-radius:4px 4px 42px 42px;transform:skewX(-12deg);box-shadow:inset 0 -5px #684b3b}
+.harbour-water{position:absolute;right:0;bottom:21px;width:100%;height:3px;background:#6fa6a0;opacity:.8}.water-b{bottom:10px;width:82%;right:8%;opacity:.5}
+.logbook-cover{background:linear-gradient(120deg,#477e88,#7ba69a)!important;border:5px solid #e5d7b8;box-shadow:inset 0 0 0 1px #ffffff55}
+.logbook-profile,.logbook-panel,.fleet-panel,.shipmail-layout .panel,.bridge-grid .panel{border-color:#ded3bd}
+.logbook-avatar,.fleet-avatar{background:linear-gradient(145deg,#477f95,#81aaa0);color:white}
+.guestbook-entry,.mail-item,.fleet-row,.friend-row{background:#fbf8ef;border-color:#e2d7c2}
+.guestbook-entry{border-left:3px solid #83aaa0}.guestbook-entry time,.mail-item time{color:#9b8b6b}
+.porthole-card{background:linear-gradient(160deg,#fffdf7,#f1ead9);border:1px solid #d9cdb7;border-radius:9px}
+.bridge-hero{background:linear-gradient(115deg,#315d6c,#548c8a)!important;border:1px solid #426f74}
+.pet-harbour{border:1px solid #d8c9aa;border-radius:10px;background:#fffdf5}
+.team-row{background:#fbf8ef;border-color:#ded3bd}
+@media(max-width:760px){.chatr-harbour-banner{margin:0 10px 14px;padding:17px;min-height:165px}.harbour-copy{max-width:100%;padding-right:10px}.harbour-copy h2{font-size:21px}.harbour-illustration{opacity:.32;width:65%}.harbour-links{gap:5px}.harbour-links button{font-size:9px}.harbour-kicker{font-size:8px}}

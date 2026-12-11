@@ -491,3 +491,24 @@ if(currentProfile&&currentProfile.username.toLowerCase()==='dave'){
  const p=profiles();setRole(currentProfile,'owner','#8b5cf6');p.dave=currentProfile;saveProfiles(p);
  showAuth();setTimeout(()=>{const u=$('#registerUsername');if(u){u.value='Dave';u.dispatchEvent(new Event('input',{bubbles:true}))}},0);
 }
+
+/* Harbour-wide presentation layer: original Chatr nautical interface. */
+(function(){
+ const main=document.querySelector('.main-area');
+ if(main&&!document.querySelector('.chatr-harbour-banner')){
+  const banner=document.createElement('section');banner.className='chatr-harbour-banner';
+  banner.innerHTML='<div class="harbour-copy"><span class="harbour-kicker">⚓ THE CHATR FLEET · EST. BY DAVE-VR</span><h2>Welcome aboard, <em>'+String(currentProfile?.username||'sailor').replace(/[&<>"]/g,'')+'</em></h2><p>Your harbour for old friends, new faces and conversations worth keeping.</p><div class="harbour-links"><button data-view="crew">♧ Shipmates</button><button data-view="logbook">▤ Logbook</button><button data-view="portholes">◉ Harbour noticeboard</button></div></div><div class="harbour-illustration" aria-hidden="true"><div class="harbour-sun"></div><div class="harbour-cloud cloud-a"></div><div class="harbour-cloud cloud-b"></div><div class="harbour-sail sail-back"></div><div class="harbour-sail sail-front"></div><div class="harbour-mast"></div><div class="harbour-hull"></div><div class="harbour-water water-a"></div><div class="harbour-water water-b"></div></div>';
+  const top=main.querySelector('.topbar');top?.after(banner);
+ }
+ const brand=document.querySelector('.brand');if(brand){brand.innerHTML='<span class="brand-mark">⚓</span><span>chatr<span class="brand-dot">.</span><small>THE FRIENDLY HARBOUR</small></span>'}
+ const navLabels={'lounge':'Harbour','messages':'ShipMail','friends':'Shipmates','profile':'My logbook','game':'Captain’s deck','shop':'Harbour market','crew':'Crew list','logbook':'Logbook','shipmail':'ShipMail','portholes':'Portholes','bridge':'Fleet bridge','admin':'Captain’s office'};
+ document.querySelectorAll('.side-nav [data-view]').forEach(b=>{const v=b.dataset.view;if(navLabels[v]){const icon=b.querySelector('span')?.textContent||'⚓';b.innerHTML='<span>'+icon+'</span> '+navLabels[v]+(b.querySelector('kbd')?.outerHTML||'')}});
+ const labels=document.querySelectorAll('.side-label');if(labels[0])labels[0].textContent='YOUR CABIN';if(labels[1])labels[1].firstChild.textContent='HARBOUR ROOMS ';
+ document.querySelectorAll('.room-link').forEach(b=>{const n=b.dataset.room;if(n==='The Lobby')b.title='The main harbour';});
+ const welcome=document.querySelector('#view-lounge .welcome-row h1');if(welcome){welcome.innerHTML='The harbour is open, <span>'+String(currentProfile?.username||'sailor').replace(/[&<>"]/g,'')+'.</span>'}
+ const bio=document.querySelector('#view-profile .profile-bio');if(bio&&!bio.dataset.harbour){bio.dataset.harbour='1';bio.textContent='A friendly face aboard the Chatr fleet. Leave a note in my logbook and stay awhile. ⚓'}
+ const view=document.querySelector('#view-logbook');
+ if(view){
+  const guestHint=view.querySelector('.guestbook-compose');if(guestHint){const p=document.createElement('p');p.className='logbook-sign-hint';p.textContent='A logbook is a little piece of your cabin. Leave a kind note for the owner to find.';guestHint.before(p)}
+ }
+})();
