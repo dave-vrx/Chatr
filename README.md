@@ -21,14 +21,20 @@ The site is now configured for live-only operation. Demo chat and browser-local 
 - Email/password authentication backed by Supabase Auth.
 - Shared profiles and a database-backed room directory.
 - Live room messages using Supabase Realtime.
-- Live room presence based on channel presence, not invented member totals.
+- Live room presence and member lists based on Supabase Realtime, not invented member totals.
+- Public room directory and authenticated public-room creation.
+- Shared friend requests and accepted Shipmates lists.
+- Member Logbooks with guestbook entries, profile pictures, and photo/video attachments.
+- Private ShipMail with inbox, sent items, unread counts and read receipts.
+- Crew rankings backed by shared XP, and editable member profiles/status.
+- A Photo Wall showing media shared through Logbooks.
+- Interest-based Clubs with member lists, topic threads and replies.
 - Shared event generation and atomic event-tap resolution. Events include ship rats, chandeliers, message bottles, seagulls and treasure; the server chooses the winner and writes XP to the ledger.
-- Database foundations for friends, Logbook entries, ShipMail, XP ledger and moderation roles.
-- Nautical event styling and the Chatr boat identity.
+- A deliberately ad-free, ship-themed interface inspired by classic Lycos-era browser chat, rebuilt with original Chatr identity and artwork.
 
 ## Important implementation status
 
-The shared backend foundation is in place, but this is **not yet a completed full social network**. Friends UI, ShipMail UI, Logbook UI, room creation/private cabin workflows, full profile editing, moderation actions, XP/quest progression and the full historical rank/character system still need to be connected to database operations and tested. Voice/video still uses the public Jitsi test service and is not a production-grade private calling service.
+The classic portal interface and the features listed above are now connected to Supabase. This is still not a complete recreation of every historical Lycos service: private cabins and invite-only room membership, full moderation tooling, club ownership/moderation, club media attachments, the complete historical ranks/character system, and richer profile galleries remain future work. Voice/video still uses the public Jitsi test service and is not a production-grade private calling service. A full live browser click-through of every new screen has not yet been performed.
 
 The SQL owner role must be granted from the trusted Supabase SQL Editor. Never grant owner/admin privileges from a username or client-side PIN. Historical Lycos concepts are being rebuilt with original Chatr artwork and implementation, not copied proprietary assets.
 

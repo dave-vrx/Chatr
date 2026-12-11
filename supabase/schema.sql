@@ -35,3 +35,101 @@ grant execute on function public.maybe_spawn_room_event(uuid) to authenticated; 
 alter publication supabase_realtime add table public.messages; alter publication supabase_realtime add table public.room_events;
 
 create policy "profile owner updates own fields" on public.profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
+
+
+-- Classic Harbour features: profile photos, Logbook media, public rooms and ShipMail.
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.logbook_entries add column if not exists media_url text;
+grant update(avatar_url) on public.profiles to authenticated;
+grant update(status) on public.friendships to authenticated;
+grant update(read_at) on public.shipmail to authenticated;
+drop policy if exists "shipmail recipient marks read" on public.shipmail;
+create policy "shipmail recipient marks read" on public.shipmail for update to authenticated using(recipient_id=auth.uid()) with check(recipient_id=auth.uid());
+grant insert on public.rooms to authenticated;
+drop policy if exists "rooms create public" on public.rooms;
+create policy "rooms create public" on public.rooms for insert to authenticated with check(created_by=auth.uid() and is_private=false and char_length(name) between 2 and 32 and slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(description)<=180);
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('chatr-media','chatr-media',true,26214400,array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm']) on conflict(id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+drop policy if exists "chatr media public read" on storage.objects;
+create policy "chatr media public read" on storage.objects for select using(bucket_id='chatr-media');
+drop policy if exists "chatr media own upload" on storage.objects;
+create policy "chatr media own upload" on storage.objects for insert to authenticated with check(bucket_id='chatr-media' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "chatr media own update" on storage.objects;
+create policy "chatr media own update" on storage.objects for update to authenticated using(bucket_id='chatr-media' and (storage.foldername(name))[1]=auth.uid()::text) with check(bucket_id='chatr-media' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "chatr media own delete" on storage.objects;
+create policy "chatr media own delete" on storage.objects for delete to authenticated using(bucket_id='chatr-media' and (storage.foldername(name))[1]=auth.uid()::text);
+
+
+-- Classic community clubs and message boards.
+create table if not exists public.clubs (
+ id uuid primary key default gen_random_uuid(),
+ slug text not null unique,
+ name text not null check (char_length(name) between 2 and 48),
+ description text not null default '' check (char_length(description) <= 240),
+ created_by uuid references public.profiles(id) on delete set null,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.club_members (
+ club_id uuid not null references public.clubs(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ joined_at timestamptz not null default now(),
+ primary key (club_id, profile_id)
+);
+create table if not exists public.club_posts (
+ id bigint generated always as identity primary key,
+ club_id uuid not null references public.clubs(id) on delete cascade,
+ author_id uuid not null references public.profiles(id) on delete cascade,
+ title text not null check (char_length(title) between 2 and 120),
+ body text not null check (char_length(body) between 1 and 4000),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.club_replies (
+ id bigint generated always as identity primary key,
+ post_id bigint not null references public.club_posts(id) on delete cascade,
+ author_id uuid not null references public.profiles(id) on delete cascade,
+ body text not null check (char_length(body) between 1 and 1500),
+ created_at timestamptz not null default now()
+);
+create index if not exists club_posts_club_time on public.club_posts(club_id, created_at desc);
+create index if not exists club_replies_post_time on public.club_replies(post_id, created_at);
+alter table public.clubs enable row level security;
+alter table public.club_members enable row level security;
+alter table public.club_posts enable row level security;
+alter table public.club_replies enable row level security;
+drop policy if exists "clubs read" on public.clubs;
+create policy "clubs read" on public.clubs for select to authenticated using (true);
+drop policy if exists "clubs create" on public.clubs;
+create policy "clubs create" on public.clubs for insert to authenticated with check (created_by = auth.uid());
+drop policy if exists "club members read" on public.club_members;
+create policy "club members read" on public.club_members for select to authenticated using (true);
+drop policy if exists "club members join self" on public.club_members;
+create policy "club members join self" on public.club_members for insert to authenticated with check (profile_id = auth.uid());
+drop policy if exists "club members leave self" on public.club_members;
+create policy "club members leave self" on public.club_members for delete to authenticated using (profile_id = auth.uid());
+drop policy if exists "club posts read" on public.club_posts;
+create policy "club posts read" on public.club_posts for select to authenticated using (true);
+drop policy if exists "club posts create as member" on public.club_posts;
+create policy "club posts create as member" on public.club_posts for insert to authenticated with check (
+ author_id = auth.uid()
+ and exists (select 1 from public.club_members m where m.club_id = club_posts.club_id and m.profile_id = auth.uid())
+);
+drop policy if exists "club replies read" on public.club_replies;
+create policy "club replies read" on public.club_replies for select to authenticated using (true);
+drop policy if exists "club replies create as member" on public.club_replies;
+create policy "club replies create as member" on public.club_replies for insert to authenticated with check (
+ author_id = auth.uid()
+ and exists (
+  select 1 from public.club_posts p
+  join public.club_members m on m.club_id = p.club_id
+  where p.id = club_replies.post_id and m.profile_id = auth.uid()
+ )
+);
+grant select, insert on public.clubs to authenticated;
+grant select, insert, delete on public.club_members to authenticated;
+grant select, insert on public.club_posts to authenticated;
+grant select, insert on public.club_replies to authenticated;
+insert into public.clubs(slug,name,description) values
+('retro-chatters','Retro Chatters','For fans of classic web chat, old-school rooms and internet nostalgia.'),
+('music-exchange','Music Exchange','Share favourite tracks, discoveries and music talk.'),
+('gaming-deck','Gaming Deck','A place for games, high scores and friendly competition.')
+on conflict (slug) do nothing;
+grant update(avatar_url) on public.profiles to authenticated;
