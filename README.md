@@ -1,49 +1,39 @@
 # Chatr
 
-**The social world that never sleeps.** A retro-inspired community chat concept with a modern social RPG layer.
+**A friendly retro-inspired social chat and community RPG.**
 
-> Current status: front-end prototype / local preview. Not production-ready for real accounts, persistent multi-user chat, moderation or voice/video.
+**Made by Dave-VR.**
 
-## Included in this prototype
+## Current build
 
-- Responsive dark neon interface for desktop, tablet and mobile
-- Room discovery and local room switching
-- Chat UI with local message rendering and reactions
-- Slash-command effects: `/snowball`, `/hug`, `/love`, `/slap`, `/fireworks`, `/matrix`, `/ghost`, `/confetti`, `/dragon`, `/party`, `/sparkle`
-- XP, levels, daily check-in, quests and local leaderboard concept
-- Stardust wallet and cosmetic shop with local unlocks
-- Profile and guestbook presentation
-- LocalStorage persistence for this browser only
-- Reduced-motion support
+Chatr is a static GitHub Pages application. This build includes:
+- Responsive layout with a softer, higher-contrast light theme.
+- Browser-local username registration and logout.
+- Room navigation, message composer, emoji picker, reactions and slash-command visual effects.
+- XP, quests, daily check-in, stardust and cosmetic shop stored in the current browser.
+- Embedded room-based group audio/video calls using the Jitsi Meet IFrame API.
+- Microphone and camera start muted; participants explicitly enable either control.
 
 ## Run locally
 
-Open `index.html` in a browser, or serve this folder with any static HTTP server.
+Serve this directory over HTTP or HTTPS. Camera and microphone permissions require a secure context (HTTPS or localhost).
 
 ## GitHub Pages
 
-1. Push the repository to GitHub.
-2. In repository Settings → Pages, choose **Deploy from a branch**.
-3. Select the default branch and `/(root)`.
-4. Save and wait for the deployment.
+The repository includes a GitHub Actions Pages workflow. Push changes to `main`; the workflow publishes the repository root.
 
-A workflow can also be added later for automated deployment.
+## Important service and security boundaries
 
-## Architecture required for a real multi-user launch
+This repository is a static frontend. The username registration is a local browser profile, not a secure account: there is no password, account recovery, cross-device sync, or protection against another person claiming the same username on another browser. Chat messages, XP, quests, and shop balances are not yet synchronized between visitors and can be modified in browser storage.
 
-GitHub Pages serves static files only. It cannot host a trusted application server, database process, WebSocket server or WebRTC signalling service. The UI can remain on GitHub Pages, but the following production services are required:
+Group calls use the public `meet.jit.si` deployment through the official Jitsi IFrame API. Everyone joining the same Chatr room is directed to the same public conference name. This is suitable for integration testing, not a production privacy or availability guarantee. Jitsi explicitly says meet.jit.si is for testing integrations and not intended as a production application service. For production, use Jitsi as a Service or a controlled deployment, and add authenticated room access.
 
-- **Authentication:** a real identity provider; never treat a user-entered display name such as Dave as proof of ownership.
-- **Authoritative profiles and economy:** server-validated roles, XP awards, inventory, currency, gifts, quest completion and moderation actions. Never trust client-side LocalStorage for balances or admin rights.
-- **Realtime chat:** a hosted realtime database / WebSocket provider with room access rules, rate limits, reporting and moderation.
-- **Voice/video:** WebRTC plus a reachable signalling service. Peer-to-peer media does not remove the need for signalling; group calls may need an SFU and TURN relay for reliability.
-- **Persistence:** define a vetted database adapter before wiring any provider-specific SDK. Confirm the exact MantleDB product/API, retention, access control, rate limits and CORS behaviour before storing personal information.
-- **Safety:** report/block controls, spam protection, content rules, age-appropriate safeguards and clear camera/microphone consent.
+The website does not receive camera or microphone media directly; the embedded meeting handles those permissions. The call joins with audio and video muted. A participant must choose to unmute or enable the camera. Browser permission prompts are controlled by the browser and the user. On meet.jit.si, the first person creating a room must sign in to Jitsi; later participants can join as guests. The Chatr username does not sign the host into Jitsi.
 
-## Security notes
+For a real public launch, add a trusted backend for identity, synchronized chat, role permissions, XP/economy validation, moderation, and private room access. Never grant owner/admin rights based only on a username stored in browser code.
 
-The prototype intentionally keeps all data local and labels actions as preview behaviour. Do not use it to collect real credentials or sensitive profile information. The owner account and privileged roles must be granted by a trusted backend or controlled deployment configuration, never by a client-side username comparison.
+## Creator
 
-## License
+Made by **Dave-VR**.
 
-MIT — see [LICENSE](LICENSE).
+[executed on device: DAVE (a552ea09-d104-44a2-8e52-338320694a14)]

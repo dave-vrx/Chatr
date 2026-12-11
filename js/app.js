@@ -14,9 +14,267 @@ function showView(name){const map={lounge:'Discover',chat:state.room,game:'Your 
 function joinRoom(room){state.room=room;$('#chatRoomTitle').textContent=room;$('#chatInput').placeholder='Message #'+room.replaceAll(' ','-')+'… (try /help)';$('#roomOnline').textContent=room==='The Lobby'?'248':room==='Retro Arcade'?'18':'42';$$('.room-link').forEach(b=>b.classList.toggle('selected',b.dataset.room===room));showView('chat');complete('visit')}
 function sendMessage(text){const box=$('#messages'),msg=document.createElement('div');msg.className='message';msg.innerHTML='<span class="msg-avatar avatar-dave">D</span><div class="msg-body"><div class="msg-meta"><b>Dave</b><span class="role-tag admin">OWNER</span><time>'+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</time></div><p></p></div>';msg.querySelector('p').textContent=text;box.append(msg);box.scrollTop=box.scrollHeight;complete('message')}
 const effects={snowball:{emoji:'❄️',title:'SNOWBALL FIGHT!',sub:'A frosty surprise is headed your way…',particles:['❄️','⛄','🌨️']},hug:{emoji:'🫂',title:'SENDING A BIG HUG',sub:'You deserve a little warmth.',particles:['💗','🫂','✨']},love:{emoji:'💖',title:'LOVE IS IN THE AIR',sub:'A little love from the Chatr universe.',particles:['💖','💕','💗','💞']},slap:{emoji:'💥',title:'POW!',sub:'Cartoon chaos. No feelings harmed.',particles:['💥','⭐','💫']},fireworks:{emoji:'🎆',title:'LET’S CELEBRATE!',sub:'The sky is yours tonight.',particles:['🎆','✨','🎇','⭐']},matrix:{emoji:'💚',title:'ENTER THE MATRIX',sub:'Follow the digital rabbit hole.',particles:['0','1','✧','▣']},ghost:{emoji:'👻',title:'BOO!',sub:'A friendly ghost dropped by.',particles:['👻','🌙','🕸️']},confetti:{emoji:'🎉',title:'SURPRISE PARTY!',sub:'You make this place brighter.',particles:['🎉','🎊','✨','🎈']},dragon:{emoji:'🐉',title:'DRAGON ARRIVAL',sub:'A legendary visitor has landed.',particles:['🐉','🔥','✨']},party:{emoji:'🪩',title:'PARTY TIME!',sub:'Everybody to the dance floor.',particles:['🪩','🎶','💃','🕺']},sparkle:{emoji:'✨',title:'PURE MAGIC',sub:'A little sparkle goes a long way.',particles:['✨','🌟','💫']}};
-function triggerEffect(type,target='the room'){const e=effects[type];if(!e)return;const layer=$('#effectLayer'),wrap=document.createElement('div');wrap.className='effect-message';wrap.innerHTML='<div><strong>'+e.emoji+' '+e.title+'</strong><small>'+target+' · '+e.sub+'</small></div>';layer.append(wrap);for(let i=0;i<34;i++){const p=document.createElement('span');p.className='effect-particle';p.textContent=e.particles[Math.floor(Math.random()*e.particles.length)];p.style.left=Math.random()*100+'%';p.style.animationDelay=Math.random()*.9+'s';p.style.setProperty('--drift',(Math.random()*220-110)+'px');p.style.fontSize=(18+Math.random()*23)+'px';wrap.append(p)}setTimeout(()=>wrap.remove(),4100);complete('effect')}
+function triggerEffect(type,target='the room'){const e=effects[type];if(!e)return;const layer=$('#effectLayer'),wrap=document.createElement('div');wrap.className='effect-message';const heading=document.createElement('strong');heading.textContent=e.emoji+' '+e.title;const caption=document.createElement('small');caption.textContent=target+' · '+e.sub;const copy=document.createElement('div');copy.append(heading,caption);wrap.append(copy);layer.append(wrap);for(let i=0;i<34;i++){const p=document.createElement('span');p.className='effect-particle';p.textContent=e.particles[Math.floor(Math.random()*e.particles.length)];p.style.left=Math.random()*100+'%';p.style.animationDelay=Math.random()*.9+'s';p.style.setProperty('--drift',(Math.random()*220-110)+'px');p.style.fontSize=(18+Math.random()*23)+'px';wrap.append(p)}setTimeout(()=>wrap.remove(),4100);complete('effect')}
 function command(text){const parts=text.trim().split(/\s+/),cmd=parts[0].toLowerCase().slice(1),target=parts.slice(1).join(' ')||'the room';if(cmd==='help'){toast('Commands: /snowball /hug /love /slap /fireworks /matrix /ghost /confetti /dragon /party /me /room');return}if(effects[cmd]){triggerEffect(cmd,target);sendMessage('✨ Dave used /'+cmd+' on '+target);return}if(cmd==='me'){sendMessage('* Dave '+parts.slice(1).join(' '));return}if(cmd==='room'){if(parts.length>1)joinRoom(parts.slice(1).join(' '));return}if(cmd==='shrug'){sendMessage('¯\\_(ツ)_/¯');return}toast('Unknown command. Try /help')}
 function renderShop(cat){$('#shopGrid').innerHTML=products.filter(p=>cat==='all'||p.cat===cat).map(p=>{const owned=state.owned.includes(p.id);return '<article class="shop-item"><div class="shop-art">'+p.art+'</div><div class="shop-item-copy"><b>'+p.name+'</b><p>'+p.desc+'</p><div class="shop-item-foot"><span class="shop-price">◈ '+p.price+'</span><button class="buy-button" data-buy="'+p.id+'" '+(owned?'disabled':'')+'>'+(owned?'Owned':'Unlock')+'</button></div></div></article>'}).join('')}
 function openModal(html){$('#modalContent').innerHTML=html;$('#modalBackdrop').classList.add('open')}function closeModal(){$('#modalBackdrop').classList.remove('open')}
-function bind(){$$('.nav-item').forEach(b=>b.onclick=()=>showView(b.dataset.view));$$('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));$$('.room-link').forEach(b=>b.onclick=()=>joinRoom(b.dataset.room));$$('[data-join]').forEach(b=>b.onclick=()=>joinRoom(b.dataset.join));$$('[data-card-room]').forEach(b=>b.onclick=()=>joinRoom(b.dataset.cardRoom));$('#allRooms').onclick=()=>joinRoom('The Lobby');$('#quickJoin').onclick=()=>joinRoom('The Lobby');$('#mobileMenu').onclick=()=>$('#sidebar').classList.toggle('open');$('#chatForm').onsubmit=e=>{e.preventDefault();const input=$('#chatInput'),text=input.value.trim();if(!text)return;if(text.startsWith('/'))command(text);else sendMessage(text);input.value=''};$('#emojiButton').onclick=()=>openModal('<div class="eyebrow">A LITTLE EXPRESSION</div><h2>Pick your mood.</h2><p>Drop an emote into the room.</p><div class="modal-emoji-grid">'+['😀','😂','🥹','😍','😎','🤗','✨','💜','💖','🔥','👾','🪩','🌈','❄️','🐉','👻','🎉','🌙'].map(e=>'<button data-emoji="'+e+'">'+e+'</button>').join('')+'</div>');$('#giftButton').onclick=()=>openModal('<div class="eyebrow">A LITTLE SOMETHING</div><h2>Send a gift ✧</h2><p>Member gifting will be available when accounts and the trusted economy service are connected.</p><button class="button button-primary" id="giftOkay">Sounds good</button>');$('#voiceButton').onclick=()=>toast('Voice rooms need a Chatr signalling service to be connected.');$('#claimDaily').onclick=()=>{if(state.claimed){toast('You have already claimed today’s check-in.');return}state.claimed=true;localStorage.setItem('chatr-daily',new Date().toDateString());award(50,25,'Daily check-in claimed');$('#claimDaily').textContent='✓ Reward claimed';$('#claimDaily').disabled=true};$('#editBio').onclick=()=>openModal('<div class="eyebrow">YOUR SPACE, YOUR STORY</div><h2>Edit your bio</h2><textarea id="bioInput">Building a little corner of the internet where everyone belongs. ✦</textarea><button class="button button-primary" id="saveBio">Save profile</button>');$('#addRoom').onclick=()=>openModal('<div class="eyebrow">GATHER YOUR PEOPLE</div><h2>Create a room</h2><p>Give your new hangout a name.</p><input id="roomName" placeholder="e.g. Cosmic Café" maxlength="24"><button class="button button-primary" id="createRoom">Create room</button>');$('#openProfile').onclick=$('#topProfile').onclick=()=>showView('profile');$('#modalClose').onclick=closeModal;$('#modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal()};$('#shopTabs').onclick=e=>{const b=e.target.closest('button[data-category]');if(!b)return;$$('#shopTabs button').forEach(x=>x.classList.toggle('active',x===b));renderShop(b.dataset.category)};$('#shopGrid').onclick=e=>{const b=e.target.closest('[data-buy]');if(!b)return;const p=products.find(x=>x.id===b.dataset.buy);if(state.owned.includes(p.id))return;if(state.coins<p.price){toast('Not enough stardust yet. Complete a few quests!');return}state.coins-=p.price;state.owned.push(p.id);persist();renderShop($('#shopTabs button.active').dataset.category);renderProgress();toast('Unlocked '+p.name+'! ✨')};$('#modalContent').onclick=e=>{const em=e.target.closest('[data-emoji]');if(em){sendMessage(em.dataset.emoji);closeModal()}if(e.target.id==='giftOkay')closeModal();if(e.target.id==='saveBio'){const t=$('#bioInput').value;$('.profile-bio').textContent=t;closeModal();toast('Profile updated locally.')}if(e.target.id==='createRoom'){const name=$('#roomName').value.trim();if(!name)return;const b=document.createElement('button');b.className='room-link';b.dataset.room=name;b.innerHTML='<span class="room-hash">#</span> '+name;b.onclick=()=>joinRoom(name);$('#roomList').append(b);closeModal();joinRoom(name);toast('Room created in this preview.')}};$('#soundToggle').onclick=()=>toast('Sound effects are not enabled in this preview.');$('#themeToggle').onclick=()=>toast('More themes are coming soon.');$('#messages').onclick=e=>{const b=e.target.closest('.reaction');if(b){const n=b.querySelector('span');n.textContent=Number(n.textContent)+1;complete('react')}if(e.target.closest('.add-reaction')){sendMessage('💜');complete('react')}}}
+function bind(){$$('.nav-item').forEach(b=>b.onclick=()=>showView(b.dataset.view));$$('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));$$('.room-link').forEach(b=>b.onclick=()=>joinRoom(b.dataset.room));$$('[data-join]').forEach(b=>b.onclick=()=>joinRoom(b.dataset.join));$$('[data-card-room]').forEach(b=>b.onclick=()=>joinRoom(b.dataset.cardRoom));$('#allRooms').onclick=()=>joinRoom('The Lobby');$('#quickJoin').onclick=()=>joinRoom('The Lobby');$('#mobileMenu').onclick=()=>$('#sidebar').classList.toggle('open');$('#chatForm').onsubmit=e=>{e.preventDefault();const input=$('#chatInput'),text=input.value.trim();if(!text)return;if(text.startsWith('/'))command(text);else sendMessage(text);input.value=''};$('#emojiButton').onclick=()=>openModal('<div class="eyebrow">A LITTLE EXPRESSION</div><h2>Pick your mood.</h2><p>Drop an emote into the room.</p><div class="modal-emoji-grid">'+['😀','😂','🥹','😍','😎','🤗','✨','💜','💖','🔥','👾','🪩','🌈','❄️','🐉','👻','🎉','🌙'].map(e=>'<button data-emoji="'+e+'">'+e+'</button>').join('')+'</div>');$('#giftButton').onclick=()=>openModal('<div class="eyebrow">A LITTLE SOMETHING</div><h2>Send a gift ✧</h2><p>Member gifting will be available when accounts and the trusted economy service are connected.</p><button class="button button-primary" id="giftOkay">Sounds good</button>');$('#voiceButton').onclick=()=>toast('Voice rooms need a Chatr signalling service to be connected.');$('#claimDaily').onclick=()=>{if(state.claimed){toast('You have already claimed today’s check-in.');return}state.claimed=true;localStorage.setItem('chatr-daily',new Date().toDateString());award(50,25,'Daily check-in claimed');$('#claimDaily').textContent='✓ Reward claimed';$('#claimDaily').disabled=true};$('#editBio').onclick=()=>openModal('<div class="eyebrow">YOUR SPACE, YOUR STORY</div><h2>Edit your bio</h2><textarea id="bioInput">Building a little corner of the internet where everyone belongs. ✦</textarea><button class="button button-primary" id="saveBio">Save profile</button>');$('#addRoom').onclick=()=>openModal('<div class="eyebrow">GATHER YOUR PEOPLE</div><h2>Create a room</h2><p>Give your new hangout a name.</p><input id="roomName" placeholder="e.g. Cosmic Café" maxlength="24"><button class="button button-primary" id="createRoom">Create room</button>');$('#openProfile').onclick=$('#topProfile').onclick=()=>showView('profile');$('#modalClose').onclick=closeModal;$('#modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal()};$('#shopTabs').onclick=e=>{const b=e.target.closest('button[data-category]');if(!b)return;$$('#shopTabs button').forEach(x=>x.classList.toggle('active',x===b));renderShop(b.dataset.category)};$('#shopGrid').onclick=e=>{const b=e.target.closest('[data-buy]');if(!b)return;const p=products.find(x=>x.id===b.dataset.buy);if(state.owned.includes(p.id))return;if(state.coins<p.price){toast('Not enough stardust yet. Complete a few quests!');return}state.coins-=p.price;state.owned.push(p.id);persist();renderShop($('#shopTabs button.active').dataset.category);renderProgress();toast('Unlocked '+p.name+'! ✨')};$('#modalContent').onclick=e=>{const em=e.target.closest('[data-emoji]');if(em){sendMessage(em.dataset.emoji);closeModal()}if(e.target.id==='giftOkay')closeModal();if(e.target.id==='saveBio'){const t=$('#bioInput').value;$('.profile-bio').textContent=t;closeModal();toast('Profile updated locally.')}if(e.target.id==='createRoom'){const name=$('#roomName').value.trim();if(!name)return;const b=document.createElement('button');b.className='room-link';b.dataset.room=name;const hash=document.createElement('span');hash.className='room-hash';hash.textContent='#';b.append(hash,document.createTextNode(' '+name));b.onclick=()=>joinRoom(name);$('#roomList').append(b);closeModal();joinRoom(name);toast('Room created in this preview.')}};$('#soundToggle').onclick=()=>toast('Sound effects are not enabled in this preview.');$('#themeToggle').onclick=()=>toast('More themes are coming soon.');$('#messages').onclick=e=>{const b=e.target.closest('.reaction');if(b){const n=b.querySelector('span');n.textContent=Number(n.textContent)+1;complete('react')}if(e.target.closest('.add-reaction')){sendMessage('💜');complete('react')}}}
 function init(){bind();renderProgress();renderQuests();renderShop('all');if(state.claimed){$('#claimDaily').textContent='✓ Reward claimed';$('#claimDaily').disabled=true}if(!localStorage.getItem('chatr-welcome')){localStorage.setItem('chatr-welcome','1');setTimeout(()=>toast('Welcome to Chatr, Dave. Your universe awaits. ✦'),600)}}init();
+/* Accounts are device-local until a trusted identity backend is configured. */
+const CHATR_PROFILES_KEY='chatr-local-profiles-v1';
+const CHATR_SESSION_KEY='chatr-local-session-v1';
+let currentProfile=null,jitsiApi=null,jitsiScriptPromise=null,callRoom='';
+function safeProfiles(){try{return JSON.parse(localStorage.getItem(CHATR_PROFILES_KEY)||'{}')}catch{return {}}}
+function saveProfiles(v){localStorage.setItem(CHATR_PROFILES_KEY,JSON.stringify(v))}
+function cleanUsername(v){return String(v||'').trim().replace(/[^a-zA-Z0-9_-]/g,'').slice(0,20)}
+function setText(selector,value){const el=$(selector);if(el)el.textContent=value}
+function updateIdentity(){
+ if(!currentProfile)return;
+ const name=currentProfile.username,initial=name.charAt(0).toUpperCase();
+ const mini=$('#openProfile');if(mini){mini.querySelector('.profile-mini-copy b').textContent=name;mini.querySelector('.avatar').textContent=initial;mini.querySelector('.profile-mini-copy small').innerHTML='<i class="online-dot"></i> Online'}
+ const top=$('#topProfile');if(top)top.textContent=initial;
+ const welcome=$('.welcome-row h1');if(welcome)welcome.innerHTML='Good to see you, <span></span>';
+ if(welcome)welcome.querySelector('span').textContent=name+'.';
+ const profileTitle=$('.profile-name-row h1');if(profileTitle)profileTitle.textContent=name;
+ const large=$('.profile-large');if(large)large.textContent=initial;
+ const profileBio=$('.profile-bio');if(profileBio)profileBio.textContent=currentProfile.bio||'Finding good conversations and friendly people.';
+ const about=$('.about-text');if(about)about.textContent=currentProfile.bio||'Finding good conversations and friendly people.';
+ const authorTags=$$('.role-tag.admin');authorTags.forEach(el=>el.remove());
+ const daveMsgs=$$('#messages .message .msg-meta b');daveMsgs.forEach(el=>{if(el.textContent==='Dave')el.textContent=name});
+ const day=$('#messages .day-divider');if(day)day.querySelector('span').textContent='ROOM CHAT · '+new Date().toLocaleDateString();
+}
+function showAuth(){
+ const gate=$('#authGate');if(gate)gate.style.display='grid';
+ const shell=$('.app-shell');if(shell)shell.style.display='none';
+}
+function showApp(){
+ const gate=$('#authGate');if(gate)gate.style.display='none';
+ const shell=$('.app-shell');if(shell)shell.style.display='';
+ updateIdentity();
+}
+function renderAuthGate(){
+ if(!$('#authGate')){
+  const gate=document.createElement('div');gate.id='authGate';gate.className='auth-gate';
+  gate.innerHTML='<div class="auth-card"><div class="auth-brand">chatr<span>.</span></div><h1>Find your people.</h1><p>Choose a username to enter the Chatr community. Your profile is saved on this browser for this preview.</p><form id="registerForm"><label for="registerUsername">Your username</label><input id="registerUsername" name="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" autocomplete="username" placeholder="e.g. stardust" required><button class="button button-primary" type="submit">Create profile & enter</button></form><div class="auth-note">Already registered on this browser? Enter the same username to continue. No password or secure account recovery is available in this preview.</div><div class="auth-note">Made by <strong>Dave-VR</strong></div></div>';
+  document.body.append(gate);
+  $('#registerForm').addEventListener('submit',e=>{
+   e.preventDefault();const username=cleanUsername($('#registerUsername').value);
+   if(username.length<3){toast('Use at least 3 letters or numbers.');return}
+   const profiles=safeProfiles(),key=username.toLowerCase();
+   currentProfile=profiles[key]||{username,bio:'',createdAt:new Date().toISOString()};
+   currentProfile.username=username;profiles[key]=currentProfile;saveProfiles(profiles);
+   localStorage.setItem(CHATR_SESSION_KEY,key);showApp();toast('Welcome to Chatr, '+username+'!');
+  });
+ }
+}
+function setupAccountControls(){
+ renderAuthGate();
+ const session=localStorage.getItem(CHATR_SESSION_KEY),profiles=safeProfiles();
+ if(session&&profiles[session]){currentProfile=profiles[session];showApp()}else{localStorage.removeItem(CHATR_SESSION_KEY);showAuth()}
+ const actions=$('.top-actions');
+ if(actions&&!$('#logoutButton')){
+  const b=document.createElement('button');b.id='logoutButton';b.className='logout-button';b.type='button';b.textContent='Log out';
+  b.addEventListener('click',()=>{leaveVoiceCall();localStorage.removeItem(CHATR_SESSION_KEY);currentProfile=null;showAuth();$('#registerUsername').value='';});
+  actions.append(b);
+ }
+ const bioSave=$('#modalContent');
+ if(bioSave)bioSave.addEventListener('click',e=>{
+  if(e.target.id==='saveBio'&&currentProfile){currentProfile.bio=$('#bioInput').value;const p=safeProfiles();p[currentProfile.username.toLowerCase()]=currentProfile;saveProfiles(p);updateIdentity()}
+ });
+}
+function loadJitsiApi(){
+ if(window.JitsiMeetExternalAPI)return Promise.resolve();
+ if(jitsiScriptPromise)return jitsiScriptPromise;
+ jitsiScriptPromise=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src='https://meet.jit.si/external_api.js';s.async=true;
+  s.onload=()=>resolve();s.onerror=()=>reject(new Error('Could not load the group-call service.'));
+  document.head.append(s);
+ });
+ return jitsiScriptPromise;
+}
+function ensureVoicePanel(){
+ let panel=$('#voicePanel');if(panel)return panel;
+ panel=document.createElement('section');panel.id='voicePanel';panel.className='voice-panel';
+ panel.innerHTML='<div class="voice-head"><strong>Room voice & video</strong><button type="button" id="closeVoicePanel" class="logout-button">Close</button></div><div class="voice-status" id="voiceStatus">Join this room’s shared call. Your microphone and camera start off.</div><div class="voice-controls"><button type="button" id="joinVoice" class="primary">Join room call</button><button type="button" id="toggleMic" disabled>Unmute microphone</button><button type="button" id="toggleCam" disabled>Enable camera</button><button type="button" id="leaveVoice" disabled>Leave call</button></div><div id="jitsiContainer"></div>';
+ const messages=$('#messages');messages.parentNode.insertBefore(panel,messages.nextSibling);
+ panel.querySelector('#closeVoicePanel').onclick=()=>panel.classList.remove('open');
+ panel.querySelector('#joinVoice').onclick=joinVoiceCall;
+ panel.querySelector('#toggleMic').onclick=()=>{if(jitsiApi)jitsiApi.executeCommand('toggleAudio')};
+ panel.querySelector('#toggleCam').onclick=()=>{if(jitsiApi)jitsiApi.executeCommand('toggleVideo')};
+ panel.querySelector('#leaveVoice').onclick=leaveVoiceCall;
+ return panel;
+}
+function voiceStatus(s){setText('#voiceStatus',s)}
+async function joinVoiceCall(){
+ if(!currentProfile){toast('Register or log in first.');return}
+ const panel=ensureVoicePanel();const join=$('#joinVoice');join.disabled=true;join.textContent='Connecting…';
+ try{
+  await loadJitsiApi();
+  if(jitsiApi)leaveVoiceCall();
+  const slug=state.room.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'lobby';
+  callRoom='chatr-public-'+slug;
+  $('#jitsiContainer').innerHTML='';
+  const options={roomName:callRoom,parentNode:$('#jitsiContainer'),width:'100%',height:440, userInfo:{displayName:currentProfile.username}, configOverwrite:{prejoinConfig:{enabled:false},startWithAudioMuted:true,startWithVideoMuted:true,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:['microphone','camera','chat','participants-pane','tileview','hangup'],SHOW_JITSI_WATERMARK:true,DEFAULT_REMOTE_DISPLAY_NAME:'Chatr member'}};
+  jitsiApi=new window.JitsiMeetExternalAPI('meet.jit.si',options);
+  jitsiApi.addListener('videoConferenceJoined',()=>{voiceStatus('Connected to '+state.room+'. Mic and camera are muted until you turn them on.');$('#toggleMic').disabled=false;$('#toggleCam').disabled=false;$('#leaveVoice').disabled=false;join.disabled=true;join.textContent='Connected'});
+  jitsiApi.addListener('participantJoined',()=>voiceStatus('Connected to '+state.room+'. More people are in the room call.'));
+  jitsiApi.addListener('participantLeft',()=>voiceStatus('A participant left the room call.'));
+  jitsiApi.addListener('audioMuteStatusChanged',e=>setText('#toggleMic',e.muted?'Unmute microphone':'Mute microphone'));
+  jitsiApi.addListener('videoMuteStatusChanged',e=>setText('#toggleCam',e.muted?'Enable camera':'Turn camera off'));
+  jitsiApi.addListener('videoConferenceLeft',()=>{jitsiApi=null;voiceStatus('You left the room call.');$('#toggleMic').disabled=true;$('#toggleCam').disabled=true;$('#leaveVoice').disabled=true;join.disabled=false;join.textContent='Join room call'});
+  jitsiApi.addListener('readyToClose',()=>{jitsiApi=null;voiceStatus('The call has ended.');join.disabled=false;join.textContent='Join room call'});
+  voiceStatus('Opening the shared '+state.room+' call… allow microphone/camera access only when you choose to enable them.');
+ }catch(err){voiceStatus(err.message||'Unable to connect to the call service.');join.disabled=false;join.textContent='Try again';toast('Voice/video could not connect.')}
+}
+function leaveVoiceCall(){
+ if(jitsiApi){const api=jitsiApi;jitsiApi=null;try{api.executeCommand('hangup');api.dispose()}catch{}}
+ const join=$('#joinVoice');if(join){join.disabled=false;join.textContent='Join room call'}
+ ['#toggleMic','#toggleCam','#leaveVoice'].forEach(s=>{if($(s))$(s).disabled=true});
+ if($('#jitsiContainer'))$('#jitsiContainer').innerHTML='';
+ if($('#voiceStatus'))voiceStatus('You are not in a call. Join to talk with people in this room.');
+}
+function setupChatrEnhancements(){
+ setupAccountControls();
+ const voiceBtn=$('#voiceButton');if(voiceBtn)voiceBtn.onclick=()=>{const p=ensureVoicePanel();p.classList.toggle('open');if(p.classList.contains('open'))p.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ const oldSend=sendMessage;
+ sendMessage=function(text){const before=$('#messages').children.length;oldSend(text);const rows=$$('#messages .message');const last=rows[rows.length-1];if(last){const b=last.querySelector('.msg-meta b');if(b)b.textContent=currentProfile?.username||'Guest';const tag=last.querySelector('.role-tag');if(tag)tag.remove()}};
+ const addRoomOld=$('#addRoom');if(addRoomOld)addRoomOld.title='Create a room';
+ const logout=$('#logoutButton');if(logout)logout.setAttribute('aria-label','Log out of Chatr');
+}
+setupChatrEnhancements();
+
+/* Keep game progress separate for each local username on this device. */
+const _persistChatr=persist;
+persist=function(){
+ if(!currentProfile){_persistChatr();return}
+ const key=currentProfile.username.toLowerCase();
+ localStorage.setItem('chatr-user-data:'+key,JSON.stringify({xp:state.xp,coins:state.coins,completed:state.completed,owned:state.owned,claimed:state.claimed}));
+};
+function loadUserProgress(){
+ if(!currentProfile)return;
+ const key=currentProfile.username.toLowerCase();let data=null;
+ try{data=JSON.parse(localStorage.getItem('chatr-user-data:'+key)||'null')}catch{}
+ state.xp=data?.xp??0;state.coins=data?.coins??0;state.completed=data?.completed||[];state.owned=data?.owned||[];state.claimed=!!data?.claimed;
+ renderProgress();renderQuests();renderShop('all');
+ const daily=$('#claimDaily');if(daily){daily.disabled=state.claimed;daily.textContent=state.claimed?'✓ Reward claimed':"Claim today's reward · +50 XP"}
+}
+const _showAppChatr=showApp;
+showApp=function(){loadUserProgress();_showAppChatr()};
+const _updateIdentityChatr=updateIdentity;
+updateIdentity=function(){
+ _updateIdentityChatr();
+ if(!currentProfile)return;
+ const name=currentProfile.username;
+ $$('.member b').forEach(el=>{if(el.textContent==='Dave'||el.textContent==='Dave-VR')el.textContent=name});
+ $$('.profile-columns .panel-heading h2').forEach(el=>{if(el.textContent==='About Dave')el.textContent='About '+name});
+ const memberGroup=$$('.member-group').find(el=>el.textContent.trim()==='YOU');
+ if(memberGroup){const you=memberGroup.nextElementSibling;if(you?.classList.contains('member')){const small=you.querySelector('small');if(small)small.textContent='Online now'}}
+};
+updateIdentity();
+$('#claimDaily').onclick=()=>{
+ if(state.claimed){toast('You have already claimed today’s check-in.');return}
+ state.claimed=true;award(50,25,'Daily check-in claimed');
+ $('#claimDaily').textContent='✓ Reward claimed';$('#claimDaily').disabled=true;
+};
+if(currentProfile){loadUserProgress();updateIdentity()}
+
+/* Finish the controls that previously only displayed placeholder toasts. */
+let chSoundEnabled=false,activeRoomSeconds=0;
+const _joinRoomChatr=joinRoom;
+joinRoom=function(room){if(jitsiApi&&room!==state.room)leaveVoiceCall();_joinRoomChatr(room)};
+const voiceClose=$('#closeVoicePanel');
+if(voiceClose)voiceClose.onclick=()=>{leaveVoiceCall();$('#voicePanel').classList.remove('open')};
+$('#themeToggle').onclick=()=>{
+ document.body.classList.toggle('soft-dark');
+ const dark=document.body.classList.contains('soft-dark');
+ localStorage.setItem('chatr-theme',dark?'soft-dark':'soft-light');
+ toast(dark?'Soft dark theme enabled.':'Soft light theme enabled.');
+};
+if(localStorage.getItem('chatr-theme')==='soft-dark')document.body.classList.add('soft-dark');
+$('#soundToggle').onclick=()=>{
+ chSoundEnabled=!chSoundEnabled;$('#soundToggle').setAttribute('aria-pressed',String(chSoundEnabled));
+ $('#soundToggle').textContent=chSoundEnabled?'♫':'♪';toast(chSoundEnabled?'Interface sounds enabled.':'Interface sounds muted.');
+};
+function playChatrTone(){
+ if(!chSoundEnabled)return;
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=660;g.gain.setValueAtTime(.025,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.09);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);o.onended=()=>c.close()}catch{}
+}
+const _awardChatr=award;
+award=function(xp,coins=0,msg=''){_awardChatr(xp,coins,msg);playChatrTone()};
+const notif=$('.notification');
+if(notif)notif.onclick=()=>openModal('<div class="eyebrow">YOUR INBOX</div><h2>You are all caught up.</h2><p>New friend requests, mentions and room alerts will appear here when the shared community service is connected.</p><button class="button button-primary" id="closeNotices">Got it</button>');
+const roomInfo=$('.chat-title-actions button[title="Room info"]');
+if(roomInfo)roomInfo.onclick=()=>openModal('<div class="eyebrow">ROOM DETAILS</div><h2>'+state.room.replace(/[<>]/g,'')+'</h2><p>This is a public Chatr preview room. Anyone who knows its name can enter the shared Jitsi call. Do not share private information in this room.</p><p><strong>Voice/video:</strong> optional; microphone and camera start muted.</p><button class="button button-primary" id="closeNotices">Close</button>');
+const cover=$('.cover-edit');
+if(cover)cover.onclick=()=>{
+ const styles=['linear-gradient(120deg,#e7e9f4,#dce9ee)','linear-gradient(120deg,#e8f0e8,#dce8e1)','linear-gradient(120deg,#f2e9ed,#e8e4f2)','linear-gradient(120deg,#e9edf5,#e6e8ef)'];
+ const i=Number(localStorage.getItem('chatr-cover-index')||0)%styles.length;
+ $('.profile-cover').style.background=styles[i];localStorage.setItem('chatr-cover-index',String(i+1));toast('Profile cover updated.');
+};
+const settings=$('.more-button');
+if(settings)settings.onclick=()=>openModal('<div class="eyebrow">CHATR SETTINGS</div><h2>Your preferences</h2><p>Use the top-bar controls to switch between soft light and soft dark themes and to toggle interface sounds. Camera and microphone remain off until you enable them inside a room call.</p><button class="button button-primary" id="closeNotices">Done</button>');
+$('#modalContent').addEventListener('click',e=>{if(e.target.id==='closeNotices')closeModal()});
+setInterval(()=>{
+ if(!currentProfile||document.visibilityState!=='visible'||state.view!=='chat')return;
+ activeRoomSeconds++;
+ if(activeRoomSeconds%60===0){
+  const key='chatr-active-minutes:'+currentProfile.username.toLowerCase();
+  const mins=Number(localStorage.getItem(key)||0)+1;localStorage.setItem(key,String(mins));
+  if(mins>=15)complete('hang');
+ }
+},1000);
+const _ensureVoicePanelChatr=ensureVoicePanel;
+ensureVoicePanel=function(){const p=_ensureVoicePanelChatr();p.querySelector('#closeVoicePanel').onclick=()=>{leaveVoiceCall();p.classList.remove('open')};return p};
+
+/* Give users a clear response if the public meeting service holds the room for a host. */
+let chatrCallJoined=false;
+const _joinVoiceCallChatr=joinVoiceCall;
+joinVoiceCall=async function(){
+ chatrCallJoined=false;
+ await _joinVoiceCallChatr();
+ if(jitsiApi){
+  const activeApi=jitsiApi;
+  setTimeout(()=>{
+   if(jitsiApi===activeApi&&!chatrCallJoined){
+    voiceStatus('Waiting for the meeting host. On meet.jit.si, the first person creating a room may need to sign in; later participants can join as guests.');
+    const b=$('#joinVoice');if(b){b.disabled=false;b.textContent='Retry / join room call'}
+   }
+  },20000);
+ }
+};
+
+const _voiceStatusChatr=voiceStatus;
+voiceStatus=function(message){_voiceStatusChatr(message);if(String(message).startsWith('Connected to '))chatrCallJoined=true;if(String(message).startsWith('You left')||String(message).startsWith('The call has ended'))chatrCallJoined=false};
+const _ensureVoicePanelInfo=ensureVoicePanel;
+ensureVoicePanel=function(){const p=_ensureVoicePanelInfo();const status=p.querySelector('#voiceStatus');if(status)status.textContent='Join this room’s shared call. Your microphone and camera start off. The first person creating a new public meeting may be asked to sign in to Jitsi; later guests can join.';return p};
+
+const _updateIdentityNoFakeRole=updateIdentity;
+updateIdentity=function(){
+ _updateIdentityNoFakeRole();
+ if(!currentProfile)return;
+ const name=currentProfile.username,initial=name.charAt(0).toUpperCase();
+ const youGroup=$$('.member-group').find(el=>el.textContent.trim()==='YOU');
+ const you=youGroup?.nextElementSibling;
+ if(you?.classList.contains('member')){
+  const avatar=you.querySelector('.member-avatar');if(avatar)avatar.firstChild.textContent=initial;
+  you.querySelector('.member-crown')?.remove();
+ }
+ const rank=$('.your-rank span:last-child');if(rank)rank.textContent='Keep going, '+name+' ✦';
+};
+updateIdentity();
+
+const _ensureVoicePanelHost=ensureVoicePanel;
+ensureVoicePanel=function(){
+ const p=_ensureVoicePanelHost();
+ if(!p.querySelector('#openJitsiHost')){
+  const b=document.createElement('button');b.id='openJitsiHost';b.type='button';b.textContent='Start room on Jitsi (host)';
+  b.onclick=()=>{
+   const slug=state.room.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'lobby';
+   const room='chatr-public-'+slug;
+   window.open('https://meet.jit.si/'+room,'_blank','noopener,noreferrer');
+   voiceStatus('Jitsi opened in a new tab. The first host must sign in and start the room there. Return here and choose Join room call; other Chatr members can then join as guests.');
+  };
+  p.querySelector('.voice-controls').prepend(b);
+ }
+ return p;
+};
