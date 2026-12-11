@@ -239,3 +239,47 @@ begin
 end $$;
 grant execute on function public.maybe_spawn_room_event(uuid) to authenticated;
 grant execute on function public.tap_room_event(uuid) to authenticated;
+-- Rate-limit harbour events to one per room per hour.
+create index if not exists room_events_hourly_lookup
+on public.room_events(room_id, started_at desc);
+
+create or replace function public.maybe_spawn_room_event(p_room uuid)
+returns public.room_events
+language plpgsql security definer set search_path=public as $$
+declare
+ e public.room_events;
+ last_event timestamptz;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if not exists(select 1 from public.rooms r where r.id=p_room and (
+  not r.is_private or r.created_by=auth.uid()
+  or exists(select 1 from public.room_members m where m.room_id=r.id and m.profile_id=auth.uid())
+ )) then raise exception 'You are not a member of this cabin'; end if;
+ perform pg_advisory_xact_lock(hashtext(p_room::text));
+ update public.room_events set status='expired'
+ where room_id=p_room and status='active' and ends_at<now();
+ select * into e from public.room_events
+ where room_id=p_room and status='active' and ends_at>now()
+ order by started_at desc limit 1;
+ if e.id is not null then return e; end if;
+ select max(started_at) into last_event from public.room_events where room_id=p_room;
+ if last_event is not null and last_event>now()-interval '1 hour' then return null; end if;
+ insert into public.room_events(room_id,event_type,taps_required,ends_at,reward_xp)
+ values(p_room,(array['ship_rat','chandelier','message_bottle','seagull','treasure'])[1+floor(random()*5)::int],
+ 1+floor(random()*7)::int,now()+interval '25 seconds',25+floor(random()*76)::int)
+ returning * into e;
+ return e;
+end $$;
+grant execute on function public.maybe_spawn_room_event(uuid) to authenticated;
+
+-- Admin capability used by the right-click moderation menu.
+create or replace function public.is_chatr_admin()
+returns boolean language sql stable security definer set search_path=public as $$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','owner'));
+$$;
+revoke all on function public.is_chatr_admin() from public;
+grant execute on function public.is_chatr_admin() to authenticated;
+grant delete on public.messages to authenticated;
+drop policy if exists "admins delete messages" on public.messages;
+create policy "admins delete messages" on public.messages
+for delete to authenticated using(public.is_chatr_admin());

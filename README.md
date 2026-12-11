@@ -32,7 +32,9 @@ The site is now configured for live-only operation. Demo chat and browser-local 
 - A Photo Wall showing media shared through Logbooks.
 - Interest-based Clubs with member lists, topic threads and replies.
 - Shared event generation and atomic event-tap resolution. Events include ship rats, chandeliers, message bottles, seagulls and treasure; the server chooses the winner and writes XP to the ledger.
-- A deliberately ad-free, ship-themed interface inspired by classic Lycos-era browser chat, rebuilt with original Chatr identity and artwork.
+- A deliberately ad-free, ship-themed interface inspired by classic Lycos-era browser chat, rebuilt with original Chatr identity and artwork, with five selectable nautical colour themes.
+- Database-backed administrator roles, admin-only message deletion, right-click shortcuts for crew/messages/rooms, and live slash commands such as `/help`, `/me`, `/roll`, `/who`, `/hug`, `/snowball` and admin-only `/announce`.
+- Server-enforced harbour event cooldown of one event per room per hour, with Realtime notifications so everyone in the room sees the same event.
 
 ## Important implementation status
 

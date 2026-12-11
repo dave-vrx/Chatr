@@ -34,7 +34,7 @@ function start(u){
   txt('.profile-name-row h1',profile.username);
   txt('.profile-large',profile.username[0].toUpperCase());
   document.querySelectorAll('.profile-name-row .role-tag').forEach(x=>x.remove());
-  if(profile.role&&profile.role!=='member'){const badge=document.createElement('span');badge.className='role-tag '+(profile.role==='owner'?'admin':profile.role);badge.textContent=profile.role.toUpperCase();el('.profile-name-row')?.append(badge)}
+  if(profile.role&&profile.role!=='member'){const badge=document.createElement('span');badge.className='role-tag '+(['owner','admin'].includes(profile.role)?'admin':profile.role);badge.textContent=profile.role==='admin'?'ADMIN':profile.role.toUpperCase();el('.profile-name-row')?.append(badge)}
   txt('.profile-bio',profile.bio||'A new face aboard the Chatr fleet.');
   txt('.about-text',profile.bio||'A new face aboard the Chatr fleet.');
   txt('.status-card span',profile.status_text||'Just arrived aboard.');
@@ -50,7 +50,7 @@ function start(u){
   renderRealStats().catch(e=>showLiveNotice('Your account is open, but some profile statistics could not load: '+e.message));
   if(profileTimer)clearInterval(profileTimer);
   profileTimer=setInterval(async()=>{try{await db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',user.id);const fresh=await db.from('profiles').select('*').eq('id',user.id).single();if(fresh.data){profile=fresh.data;renderRealStats().catch(()=>{})}}catch(e){showLiveNotice('Connection issue refreshing your profile: '+e.message)}},45000);
-  txt('#openProfile .profile-mini-copy b',profile.username);txt('#openProfile .avatar',profile.username[0].toUpperCase());const profileRole=el('#openProfile .profile-mini-copy small');if(profileRole){profileRole.replaceChildren();const dot=document.createElement('i');dot.className='online-dot';profileRole.append(dot,document.createTextNode(' '+(profile.role||'member')))}txt('#topProfile',profile.username[0].toUpperCase());
+  txt('#openProfile .profile-mini-copy b',profile.username);txt('#openProfile .avatar',profile.username[0].toUpperCase());const profileRole=el('#openProfile .profile-mini-copy small');if(profileRole){profileRole.replaceChildren();const dot=document.createElement('i');dot.className='online-dot';profileRole.append(dot,document.createTextNode(' '+(({admin:'Harbour Administrator',owner:'Harbour Owner',moderator:'Moderator',helper:'Helper'})[profile.role]||'Crew Member')))}txt('#topProfile',profile.username[0].toUpperCase());
   const logout=el('#logoutButton');
   if(logout&&!logout.dataset.liveBound){logout.dataset.liveBound='1';logout.textContent='Log out';logout.addEventListener('click',async e=>{e.preventDefault();e.stopImmediatePropagation();await db.auth.signOut()},{capture:true})}
   txt('.welcome-row h1','Welcome aboard, '+profile.username+'.');
@@ -83,10 +83,151 @@ async function renderRealStats(){
  const pulse=document.querySelectorAll('.pulse-stat b');if(pulse[0])pulse[0].textContent=users.count??'—';if(pulse[1])pulse[1].textContent=rooms.count??'—';const roomLabel=document.querySelectorAll('.pulse-stat small')[1];if(roomLabel)roomLabel.textContent='rooms available';if(pulse[2])pulse[2].textContent=messages.count??'—';
  const host=document.querySelector('.leaderboard-panel');if(host&&top.data){host.querySelectorAll('.leader-row').forEach(x=>x.remove());const your=host.querySelector('.your-rank');top.data.forEach((p,i)=>{const row=document.createElement('div');row.className='leader-row';const rank=document.createElement('span');rank.className='leader-rank';rank.textContent=String(i+1).padStart(2,'0');const name=document.createElement('b');name.textContent=p.username;const xpEl=document.createElement('b');xpEl.className='leader-xp';xpEl.textContent=Number(p.xp).toLocaleString()+' XP';row.append(rank,name,xpEl);host.insertBefore(row,your)});}
 }
-function drawMessage(m){let n=document.createElement('div');n.className='message';let a;if(m.profiles?.avatar_url){try{const u=new URL(m.profiles.avatar_url,location.href);if(u.protocol==='https:'){a=document.createElement('img');a.src=u.href;a.alt='';a.loading='lazy'} }catch{}}if(!a){a=document.createElement('span');a.textContent=(m.profiles?.username||'?')[0].toUpperCase()}a.className='msg-avatar';let b=document.createElement('div');b.className='msg-body';let meta=document.createElement('div');meta.className='msg-meta';let name=document.createElement('b');name.textContent=m.profiles?.username||'Chatter';let time=document.createElement('time');time.textContent=new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});meta.append(name,time);let p=document.createElement('p');p.textContent=m.body;b.append(meta,p);n.append(a,b);return n}
-async function loadRoom(slug){if(chat)await db.removeChannel(chat);if(presence)await db.removeChannel(presence);if(eventChannel)await db.removeChannel(eventChannel);harbourEvents?.clear();let r=await db.from('rooms').select('*').eq('slug',slug).single();if(r.error){el('#messages').textContent=r.error.message;return}room=r.data;document.querySelectorAll('.room-link').forEach(b=>b.classList.toggle('selected',b.dataset.room===room.name));state.room=room.name;txt('#chatRoomTitle',room.name);txt('#crumb',room.name);let box=el('#messages');box.replaceChildren();txt('#roomOnline','…');const members=el('.members-panel');members?.querySelectorAll('.member,.member-group').forEach(x=>x.remove());const memberCount=el('.members-head span');if(memberCount)memberCount.textContent='…';let h=await db.from('messages').select('id,body,user_id,created_at,profiles(username,avatar_url)').eq('room_id',room.id).order('created_at').limit(100);if(h.error){box.textContent=h.error.message;return}h.data.forEach(m=>box.append(drawMessage(m)));chat=db.channel('msgs-'+room.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'room_id=eq.'+room.id},async x=>{let p=await db.from('profiles').select('username,avatar_url').eq('id',x.new.user_id).single();box.append(drawMessage({...x.new,profiles:p.data}));box.scrollTop=box.scrollHeight}).subscribe();presence=db.channel('presence-'+room.id,{config:{presence:{key:user.id}}});presence.on('presence',{event:'sync'},()=>drawPresence(presence.presenceState()));presence.subscribe(s=>{if(s==='SUBSCRIBED')presence.track({username:profile.username,role:profile.role,avatar_url:profile.avatar_url||null})});eventChannel=db.channel('events-'+room.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'room_events',filter:'room_id=eq.'+room.id},payload=>harbourEvents?.handleUpdate(payload.new)).subscribe();if(eventTimer)clearInterval(eventTimer);eventTimer=setInterval(eventTick,6500);eventTick()}
-function drawPresence(state){let people=[...new Map(Object.values(state).flat().map(x=>[x.username,x])).values()];txt('#roomOnline',people.length);const memberCount=el('.members-head span');if(memberCount)memberCount.textContent=people.length;let panel=el('.members-panel');if(!panel)return;panel.querySelectorAll('.member,.member-group').forEach(x=>x.remove());let h=document.createElement('div');h.className='member-group';h.textContent='ABOARD · '+people.length;panel.prepend(h);people.forEach(p=>{let row=document.createElement('div');row.className='member';let a;if(p.avatar_url){try{const u=new URL(p.avatar_url,location.href);if(u.protocol==='https:'){a=document.createElement('img');a.src=u.href;a.alt='';a.loading='lazy'}}catch{}}if(!a){a=document.createElement('span');a.textContent=p.username[0].toUpperCase()}a.className='member-avatar';let s=document.createElement('span'),b=document.createElement('b'),sm=document.createElement('small');b.textContent=p.username;sm.textContent=p.role;s.append(b,sm);row.append(a,s);panel.insertBefore(row,el('.room-side-card'))})}
-el('#chatForm')?.addEventListener('submit',async e=>{e.preventDefault();e.stopImmediatePropagation();let input=el('#chatInput'),body=input.value.trim();if(!body||!room)return;input.value='';let r=await db.from('messages').insert({room_id:room.id,user_id:user.id,body});if(r.error)alert(r.error.message)},{capture:true});
+function showChatSpell(type,actor,target){
+ const themes={
+  hug:{title:'A harbour hug!',emoji:['🫂','💙','✨','⚓']},
+  love:{title:'A little love sent!',emoji:['💙','💛','💖','✨']},
+  snowball:{title:'Snowball fight!',emoji:['❄️','☃️','🌨️','❄️']},
+  slap:{title:'A playful cartoon bonk!',emoji:['💥','⭐','🌀']},
+  fireworks:{title:'Fireworks over the harbour!',emoji:['🎆','✨','🎇','⭐']},
+  matrix:{title:'Entering the matrix…',emoji:['0','1','▣','💚']},
+  ghost:{title:'A friendly ghost sails by!',emoji:['👻','🌙','✨']},
+  confetti:{title:'A harbour celebration!',emoji:['🎉','🎊','✨','🎈']},
+  dragon:{title:'A dragon circles the ship!',emoji:['🐉','🔥','✨']},
+  party:{title:'Deck party!',emoji:['🪩','🎶','💃','⭐']},
+  sparkle:{title:'A little harbour magic!',emoji:['✨','🌟','💫','⚓']}
+ };
+ const t=themes[type];if(!t)return;
+ const layer=el('#effectLayer')||document.body;
+ const toast=document.createElement('div');toast.className='chat-spell-toast';
+ const heading=document.createElement('strong');heading.textContent=t.title;
+ const caption=document.createElement('small');caption.textContent=actor+(target?' → '+target:'');
+ toast.append(heading,caption);
+ for(let i=0;i<20;i++){
+  const p=document.createElement('span');p.className='chat-spell-particle';
+  p.textContent=t.emoji[i%t.emoji.length];p.style.left=(Math.random()*100)+'%';
+  p.style.animationDelay=(Math.random()*.55)+'s';
+  p.style.setProperty('--spell-drift',(Math.random()*120-60)+'px');toast.append(p);
+ }
+ layer.append(toast);setTimeout(()=>toast.remove(),3300);
+}
+function addRoomNotice(message){
+ const box=el('#messages');if(!box)return;
+ const line=document.createElement('div');line.className='system-note room-command-note';
+ line.textContent='⚓ '+message;box.append(line);box.scrollTop=box.scrollHeight;
+}
+function drawMessage(m,animateSpell=true){
+ const raw=String(m.body||''),n=document.createElement('div');n.className='message';
+ const metaData=m.profiles||{};
+ n.dataset.username=metaData.username||'Chatter';n.dataset.userId=m.user_id||'';n.dataset.messageId=m.id||'';
+ const fx=raw.match(/^!fx\|([a-z]+)\|([^|]+)\|([^|]*)$/);
+ let visible=raw;
+ if(fx){
+  const actor=decodeURIComponent(fx[2]),target=decodeURIComponent(fx[3]||'');
+  visible=actor+' used /'+fx[1]+(target?' on '+target:'');
+  if(animateSpell)showChatSpell(fx[1],actor,target);
+ }
+ let a;
+ if(metaData.avatar_url){try{const u=new URL(metaData.avatar_url,location.href);if(u.protocol==='https:'){a=document.createElement('img');a.src=u.href;a.alt='';a.loading='lazy'}}catch{}}
+ if(!a){a=document.createElement('span');a.textContent=(metaData.username||'?')[0].toUpperCase()}
+ a.className='msg-avatar';
+ const b=document.createElement('div');b.className='msg-body';
+ const meta=document.createElement('div');meta.className='msg-meta';
+ const name=document.createElement('b');name.textContent=metaData.username||'Chatter';
+ meta.append(name);
+ if(['admin','owner','moderator','helper'].includes(metaData.role)){
+  const badge=document.createElement('span');badge.className='role-tag '+(metaData.role==='admin'||metaData.role==='owner'?'admin':'helper');
+  badge.textContent=metaData.role==='admin'?'ADMIN':metaData.role==='owner'?'OWNER':metaData.role.toUpperCase();meta.append(badge);
+ }
+ const time=document.createElement('time');time.textContent=new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});meta.append(time);
+ const p=document.createElement('p');p.textContent=visible;if(raw.startsWith('* '))p.classList.add('chat-action-line');
+ b.append(meta,p);n.append(a,b);return n;
+}
+function slugifyRoom(value){return String(value||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+async function sendRoomBody(body){
+ if(!room||!body)return;
+ const r=await db.from('messages').insert({room_id:room.id,user_id:user.id,body});
+ if(r.error)showLiveNotice('Message could not be sent: '+r.error.message);
+}
+async function runSlashCommand(raw){
+ const parts=raw.trim().split(/\s+/),command=(parts.shift()||'').toLowerCase(),argument=parts.join(' ');
+ const commands=['/help','/commands','/me','/shrug','/roll','/flip','/8ball','/who','/time','/room','/clear','/announce','/admin','/hug','/love','/snowball','/slap','/fireworks','/matrix','/ghost','/confetti','/dragon','/party','/sparkle'];
+ if(!command.startsWith('/'))return false;
+ if(command==='/help'||command==='/commands'){
+  addRoomNotice('CHAT COMMANDS');
+  addRoomNotice('/me action · /shrug · /roll [sides] · /flip · /8ball question');
+  addRoomNotice('/who · /time · /room room-name · /clear');
+  addRoomNotice('/hug name · /love name · /snowball name · /slap name');
+  addRoomNotice('/fireworks · /matrix · /ghost · /confetti · /dragon · /party · /sparkle');
+  if(['admin','owner'].includes(profile?.role))addRoomNotice('/announce message · /admin');
+  addRoomNotice('Right-click a member, message or room for quick actions.');return true;
+ }
+ if(!commands.includes(command)){addRoomNotice('Unknown command "'+command+'". Type /help to see the command list.');return true}
+ if(command==='/admin'){
+  if(!['admin','owner'].includes(profile?.role)){addRoomNotice('This command is available to harbour admins only.');return true}
+  addRoomNotice('ADMINISTRATOR · '+profile.username+' · You can post room announcements with /announce message.');return true;
+ }
+ if(command==='/announce'){
+  if(!['admin','owner'].includes(profile?.role)){addRoomNotice('Only a harbour admin can post announcements.');return true}
+  if(!argument){addRoomNotice('Usage: /announce your announcement');return true}
+  await sendRoomBody('⚓ HARBOUR ANNOUNCEMENT · '+profile.username+': '+argument);return true;
+ }
+ if(command==='/me'){
+  if(!argument){addRoomNotice('Usage: /me waves to the crew');return true}
+  await sendRoomBody('* '+profile.username+' '+argument);return true;
+ }
+ if(command==='/shrug'){await sendRoomBody(argument?'¯\\_(ツ)_/¯ '+argument:'¯\\_(ツ)_/¯');return true}
+ if(command==='/roll'){
+  const sides=parts.length?Number(parts[0]):6;
+  if(!Number.isInteger(sides)||sides<2||sides>1000){addRoomNotice('Usage: /roll [2–1000]');return true}
+  await sendRoomBody('🎲 '+profile.username+' rolled '+(1+Math.floor(Math.random()*sides))+' (1–'+sides+')');return true;
+ }
+ if(command==='/flip'){await sendRoomBody('🪙 '+profile.username+' flipped a coin: '+(Math.random()<.5?'Heads':'Tails'));return true}
+ if(command==='/8ball'){
+  if(!argument){addRoomNotice('Usage: /8ball will the ship reach the island?');return true}
+  const answers=['Aye, most likely.','The sea says yes.','Not in this tide.','Ask again after the next watch.','The signs point to smooth sailing.','Very doubtful, matey.','It is looking promising.'];
+  await sendRoomBody('🎱 '+profile.username+' asks "'+argument+'" — '+answers[Math.floor(Math.random()*answers.length)]);return true;
+ }
+ if(command==='/who'){
+  const people=[...new Map(Object.values(presence?.presenceState?.()||{}).flat().map(x=>[x.username,x])).values()];
+  addRoomNotice('ABOARD THIS ROOM ('+people.length+'): '+(people.map(x=>x.username).join(', ')||'No one else is currently visible.'));return true;
+ }
+ if(command==='/time'){addRoomNotice('Your local time: '+new Date().toLocaleString());return true}
+ if(command==='/room'){
+  const slug=slugifyRoom(argument);if(!slug){addRoomNotice('Usage: /room The Lobby');return true}
+  const found=await db.from('rooms').select('slug').eq('slug',slug).maybeSingle();
+  if(found.error||!found.data){addRoomNotice('Room not found or you do not have access to it.');return true}
+  await loadRoom(found.data.slug);try{showView('chat')}catch{}return true;
+ }
+ if(command==='/clear'){el('#messages')?.replaceChildren();addRoomNotice('Chat view cleared on this device. Stored messages have not been deleted.');return true}
+ const effect=command.slice(1);
+ if(['hug','love','snowball','slap','fireworks','matrix','ghost','confetti','dragon','party','sparkle'].includes(effect)){
+  const target=argument||'the room';
+  await sendRoomBody('!fx|'+effect+'|'+encodeURIComponent(profile.username)+'|'+encodeURIComponent(target.slice(0,100)));
+  return true;
+ }
+ return true;
+}
+async function loadRoom(slug){if(chat)await db.removeChannel(chat);if(presence)await db.removeChannel(presence);if(eventChannel)await db.removeChannel(eventChannel);harbourEvents?.clear();let r=await db.from('rooms').select('*').eq('slug',slug).single();if(r.error){el('#messages').textContent=r.error.message;return}room=r.data;document.querySelectorAll('.room-link').forEach(b=>b.classList.toggle('selected',b.dataset.room===room.name));state.room=room.name;txt('#chatRoomTitle',room.name);txt('#crumb',room.name);let box=el('#messages');box.replaceChildren();txt('#roomOnline','…');const members=el('.members-panel');members?.querySelectorAll('.member,.member-group').forEach(x=>x.remove());const memberCount=el('.members-head span');if(memberCount)memberCount.textContent='…';let h=await db.from('messages').select('id,body,user_id,created_at,profiles(username,avatar_url,role)').eq('room_id',room.id).order('created_at').limit(100);if(h.error){box.textContent=h.error.message;return}h.data.forEach(m=>box.append(drawMessage(m,false)));chat=db.channel('msgs-'+room.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'room_id=eq.'+room.id},async x=>{let p=await db.from('profiles').select('username,avatar_url,role').eq('id',x.new.user_id).single();box.append(drawMessage({...x.new,profiles:p.data}));box.scrollTop=box.scrollHeight}).on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},payload=>{const deletedId=String(payload.old?.id||'');document.querySelectorAll('.message').forEach(node=>{if(node.dataset.messageId===deletedId)node.remove()})}).subscribe();presence=db.channel('presence-'+room.id,{config:{presence:{key:user.id}}});presence.on('presence',{event:'sync'},()=>drawPresence(presence.presenceState()));presence.subscribe(s=>{if(s==='SUBSCRIBED')presence.track({id:user.id,username:profile.username,role:profile.role,avatar_url:profile.avatar_url||null})});eventChannel=db.channel('events-'+room.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'room_events',filter:'room_id=eq.'+room.id},payload=>showEvent(payload.new)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'room_events',filter:'room_id=eq.'+room.id},payload=>harbourEvents?.handleUpdate(payload.new)).subscribe(status=>{if(status==='SUBSCRIBED')eventTick()});if(eventTimer)clearInterval(eventTimer);eventTick();eventTimer=setInterval(eventTick,60000)}
+function drawPresence(state){
+ const people=[...new Map(Object.values(state).flat().map(x=>[x.username,x])).values()];
+ txt('#roomOnline',people.length);const memberCount=el('.members-head span');if(memberCount)memberCount.textContent=people.length;
+ const panel=el('.members-panel');if(!panel)return;
+ panel.querySelectorAll('.member,.member-group').forEach(x=>x.remove());
+ const heading=document.createElement('div');heading.className='member-group';heading.textContent='ABOARD · '+people.length;panel.prepend(heading);
+ people.forEach(p=>{
+  const row=document.createElement('div');row.className='member';row.dataset.username=p.username;row.dataset.userId=p.id||'';
+  let avatar;if(p.avatar_url){try{const u=new URL(p.avatar_url,location.href);if(u.protocol==='https:'){avatar=document.createElement('img');avatar.src=u.href;avatar.alt='';avatar.loading='lazy'}}catch{}}
+  if(!avatar){avatar=document.createElement('span');avatar.textContent=(p.username||'?')[0].toUpperCase()}
+  avatar.className='member-avatar';
+  const copy=document.createElement('span'),name=document.createElement('b'),status=document.createElement('small');
+  name.textContent=p.username;status.textContent=({admin:'Harbour administrator',owner:'Harbour owner',moderator:'Moderator',helper:'Helper'})[p.role]||'Crew member';
+  copy.append(name,status);row.append(avatar,copy);
+  if(p.role==='admin'||p.role==='owner'){const badge=document.createElement('span');badge.className='member-crown';badge.textContent='⚓';row.append(badge)}
+  panel.insertBefore(row,el('.room-side-card'));
+ });
+}
+el('#chatForm')?.addEventListener('submit',async e=>{e.preventDefault();e.stopImmediatePropagation();let input=el('#chatInput'),body=input.value.trim();if(!body||!room)return;input.value='';if(body.startsWith('/')){await runSlashCommand(body);return}await sendRoomBody(body)},{capture:true});
 document.addEventListener('click',e=>{const b=e.target.closest('.room-link,[data-join],[data-card-room]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const name=b.dataset.room||b.dataset.join||b.dataset.cardRoom||'The Lobby';const slug=name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');loadRoom(slug);try{showView('chat')}catch{}},true);
 async function eventTick(){if(!room)return;const r=await db.rpc('maybe_spawn_room_event',{p_room:room.id});if(r.error){showLiveNotice('Harbour event could not load: '+r.error.message);return}if(r.data)showEvent(r.data)}
 function showEvent(e){harbourEvents?.show(e)}

@@ -19,17 +19,76 @@ function shipRank(xp){
  const points=Math.max(0,Number(xp)||0);
  return levels.reduce((current,level)=>points>=level.min?level:current,levels[0]);
 }
+const SHIP_THEMES=[
+ {id:'deep-ocean',name:'Deep Ocean',sub:'Midnight water & brass'},
+ {id:'sailcloth',name:'Sailcloth',sub:'Warm canvas & teak'},
+ {id:'atlantic',name:'Atlantic',sub:'Bright sea & white spray'},
+ {id:'night-watch',name:'Night Watch',sub:'Dark navy & lantern light'},
+ {id:'pirate-cove',name:'Pirate Cove',sub:'Mahogany, copper & gold'}
+];
+function applyShipTheme(theme){
+ const chosen=SHIP_THEMES.some(t=>t.id===theme)?theme:'deep-ocean';
+ document.body.dataset.shipTheme=chosen;
+ const browserTints={'deep-ocean':'#071d2a','sailcloth':'#ddc9a6','atlantic':'#126a84','night-watch':'#030e1b','pirate-cove':'#211817'};
+ const themeMeta=$('meta[name="theme-color"]');if(themeMeta)themeMeta.content=browserTints[chosen];
+ try{localStorage.setItem('chatr-ship-theme',chosen)}catch{}
+ $$('.classic-theme-choice').forEach(b=>{
+  const active=b.dataset.themeChoice===chosen;
+  b.classList.toggle('selected',active);
+  b.setAttribute('aria-pressed',String(active));
+ });
+ const current=SHIP_THEMES.find(t=>t.id===chosen);
+ const label=$('#classicThemeCurrent');if(label)label.textContent=current.name;
+ const old=$('#themeToggle');if(old){old.textContent='⚓';old.title='Change harbour colours';old.setAttribute('aria-label','Cycle harbour colour theme')}
+}
+function restoreShipTheme(){
+ let saved='deep-ocean';try{saved=localStorage.getItem('chatr-ship-theme')||saved}catch{}
+ applyShipTheme(saved);
+}
+function cycleShipTheme(){
+ const index=SHIP_THEMES.findIndex(t=>t.id===document.body.dataset.shipTheme);
+ applyShipTheme(SHIP_THEMES[(index+1)%SHIP_THEMES.length].id);
+ const chosen=SHIP_THEMES[(index+1)%SHIP_THEMES.length];
+ note('Harbour colours changed to '+chosen.name+'.',true);
+}
+function buildThemePicker(){
+ const control=document.createElement('div');control.className='classic-theme-control';
+ control.innerHTML='<button type="button" class="classic-theme-trigger" data-theme-trigger aria-expanded="false"><span aria-hidden="true">⚓</span> Colours</button>'+
+ '<div class="classic-theme-popover" data-theme-popover hidden>'+
+ '<div class="classic-theme-heading"><b>CHOOSE YOUR WATERS</b><small>Personal harbour colours</small></div>'+
+ '<button type="button" class="classic-theme-choice" data-theme-choice="deep-ocean"><i class="classic-theme-swatch swatch-ocean"></i><span><b>Deep Ocean</b><small>Midnight water & brass</small></span><em>✓</em></button>'+
+ '<button type="button" class="classic-theme-choice" data-theme-choice="sailcloth"><i class="classic-theme-swatch swatch-sail"></i><span><b>Sailcloth</b><small>Warm canvas & teak</small></span><em>✓</em></button>'+
+ '<button type="button" class="classic-theme-choice" data-theme-choice="atlantic"><i class="classic-theme-swatch swatch-atlantic"></i><span><b>Atlantic</b><small>Bright sea & white spray</small></span><em>✓</em></button>'+
+ '<button type="button" class="classic-theme-choice" data-theme-choice="night-watch"><i class="classic-theme-swatch swatch-night"></i><span><b>Night Watch</b><small>Dark navy & lantern light</small></span><em>✓</em></button>'+
+ '<button type="button" class="classic-theme-choice" data-theme-choice="pirate-cove"><i class="classic-theme-swatch swatch-pirate"></i><span><b>Pirate Cove</b><small>Mahogany, copper & gold</small></span><em>✓</em></button>'+
+ '<div class="classic-theme-footer" id="classicThemeCurrent">Deep Ocean</div></div>';
+ return control;
+}
 function createShell(){
  const shell=$('.app-shell'),main=$('.main-area');if(!shell||!main)return;
  if(!$('.classic-masthead')){
   const head=document.createElement('header');head.className='classic-masthead';
-  head.innerHTML='<a class="classic-brand" href="#" aria-label="Chatr home"><span class="classic-brand-mark">⚓</span><span class="classic-brand-copy"><strong>chatr<span>.</span></strong><small>THE SOCIAL HARBOUR</small></span></a><nav class="classic-topnav" aria-label="Harbour navigation"><button class="classic-tab active" data-tab="chat">Chat deck</button><button class="classic-tab" data-tab="rooms">Room list</button><button class="classic-tab" data-tab="cabins">Private cabins</button><button class="classic-tab" data-tab="friends">Shipmates</button><button class="classic-tab" data-tab="logbook">Logbook</button><button class="classic-tab" data-tab="gallery">Photo wall</button><button class="classic-tab" data-tab="clubs">Clubs & Boards</button><button class="classic-tab" data-tab="shipmail">ShipMail</button><button class="classic-tab" data-tab="ranks">Ranks</button><button class="classic-tab" data-tab="stats">Statistics</button><button class="classic-tab" data-tab="profile">My profile</button></nav><div class="classic-userstamp"><b id="classicHeaderUser">Crew member</b><span>Welcome aboard</span></div>';
+  head.innerHTML='<a class="classic-brand" href="#" aria-label="Chatr home"><span class="classic-brand-mark">⚓</span><span class="classic-brand-copy"><strong>chatr<span>.</span></strong><small>THE SOCIAL HARBOUR</small></span></a><nav class="classic-topnav" aria-label="Harbour navigation"><button class="classic-tab active" data-tab="chat">Chat deck</button><button class="classic-tab" data-tab="rooms">Room list</button><button class="classic-tab" data-tab="cabins">Private cabins</button><button class="classic-tab" data-tab="friends">Shipmates</button><button class="classic-tab" data-tab="logbook">Logbook</button><button class="classic-tab" data-tab="gallery">Photo wall</button><button class="classic-tab" data-tab="clubs">Clubs & Boards</button><button class="classic-tab" data-tab="shipmail">ShipMail</button><button class="classic-tab" data-tab="ranks">Ranks</button><button class="classic-tab" data-tab="stats">Statistics</button><button class="classic-tab" data-tab="profile">My profile</button></nav><div class="classic-theme-control"><button type="button" class="classic-theme-trigger" data-theme-trigger aria-expanded="false"><span aria-hidden="true">⚓</span> Colours</button><div class="classic-theme-popover" data-theme-popover hidden><div class="classic-theme-heading"><b>CHOOSE YOUR WATERS</b><small>Personal harbour colours</small></div><button type="button" class="classic-theme-choice" data-theme-choice="deep-ocean"><i class="classic-theme-swatch swatch-ocean"></i><span><b>Deep Ocean</b><small>Midnight water & brass</small></span><em>✓</em></button><button type="button" class="classic-theme-choice" data-theme-choice="sailcloth"><i class="classic-theme-swatch swatch-sail"></i><span><b>Sailcloth</b><small>Warm canvas & teak</small></span><em>✓</em></button><button type="button" class="classic-theme-choice" data-theme-choice="atlantic"><i class="classic-theme-swatch swatch-atlantic"></i><span><b>Atlantic</b><small>Bright sea & white spray</small></span><em>✓</em></button><button type="button" class="classic-theme-choice" data-theme-choice="night-watch"><i class="classic-theme-swatch swatch-night"></i><span><b>Night Watch</b><small>Dark navy & lantern light</small></span><em>✓</em></button><button type="button" class="classic-theme-choice" data-theme-choice="pirate-cove"><i class="classic-theme-swatch swatch-pirate"></i><span><b>Pirate Cove</b><small>Mahogany, copper & gold</small></span><em>✓</em></button><div class="classic-theme-footer" id="classicThemeCurrent">Deep Ocean</div></div></div><div class="classic-userstamp"><b id="classicHeaderUser">Crew member</b><span>Welcome aboard</span></div>';
   shell.insertBefore(head,shell.firstChild);
-  head.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){e.preventDefault();showTab(t.dataset.tab)}if(e.target.closest('.classic-brand')){e.preventDefault();showTab('chat')}});
+  head.addEventListener('click',e=>{
+   const trigger=e.target.closest('[data-theme-trigger]');
+   if(trigger){const pop=head.querySelector('[data-theme-popover]');if(pop){pop.hidden=!pop.hidden;trigger.setAttribute('aria-expanded',String(!pop.hidden))}return}
+   const choice=e.target.closest('[data-theme-choice]');
+   if(choice){applyShipTheme(choice.dataset.themeChoice);const pop=head.querySelector('[data-theme-popover]');if(pop)pop.hidden=true;head.querySelector('[data-theme-trigger]')?.setAttribute('aria-expanded','false');const selected=SHIP_THEMES.find(x=>x.id===choice.dataset.themeChoice);note('Harbour colours changed to '+selected.name+'.',true);return}
+   const t=e.target.closest('[data-tab]');if(t){e.preventDefault();showTab(t.dataset.tab);return}
+   if(e.target.closest('.classic-brand')){e.preventDefault();showTab('chat')}
+  });
  }
  if(!$('#classicScreen')){const screen=document.createElement('section');screen.id='classicScreen';screen.className='classic-screen';screen.hidden=true;$('.topbar',main)?.after(screen)}
  document.body.classList.add('chatr-classic');
+ restoreShipTheme();
+ const themeToggle=$('#themeToggle');
+ if(themeToggle&&!themeToggle.dataset.shipBound){
+  themeToggle.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();cycleShipTheme()},true);
+  themeToggle.dataset.shipBound='1';
+ }
  $('.classic-userstamp b').textContent=profile?.username||'Crew member';
+ const userMeta=$('.classic-userstamp span');if(userMeta)userMeta.textContent=['admin','owner'].includes(profile?.role)?'⚓ Harbour Administrator':'Welcome aboard';
  if(!viewObserver&&main){viewObserver=new MutationObserver(()=>{if($('#view-chat')?.classList.contains('active')&&$('#classicScreen')&&!$('#classicScreen').hidden){$('#classicScreen').hidden=true;setHeader('chat')}});viewObserver.observe(main,{subtree:true,attributes:true,attributeFilter:['class']})}
 }
 function setHeader(tab){
@@ -113,7 +172,7 @@ function personCard(p,relationship){
  else if(relationship?.status==='blocked'){label='Unavailable';action='none';disabled=' disabled'}
  else if(relationship?.status==='pending'&&relationship.requester_id===user.id){label='Request sent';action='none';disabled=' disabled'}
  else if(relationship?.status==='pending'){label='Accept request';action='accept-friend'}
- return '<div class="classic-person-card">'+(safeSrc(p.avatar_url)?'<img class="classic-avatar" src="'+safeSrc(p.avatar_url)+'" alt="">':'<span class="classic-avatar">'+esc((p.username||'?').charAt(0).toUpperCase())+'</span>')+'<div class="classic-person-copy"><b>'+esc(p.username)+'</b><small>'+esc(p.status_text||p.bio||'A member of the crew')+'</small></div><div class="classic-person-actions"><button class="classic-button secondary" data-action="view-logbook" data-username="'+esc(p.username)+'">Logbook</button><button class="classic-button" data-action="'+action+'" data-id="'+esc(p.id)+'"'+disabled+'>'+label+'</button></div></div>';
+ return '<div class="classic-person-card" data-username="'+esc(p.username)+'" data-user-id="'+esc(p.id)+'">'+(safeSrc(p.avatar_url)?'<img class="classic-avatar" src="'+safeSrc(p.avatar_url)+'" alt="">':'<span class="classic-avatar">'+esc((p.username||'?').charAt(0).toUpperCase())+'</span>')+'<div class="classic-person-copy"><b>'+esc(p.username)+'</b><small>'+esc(p.status_text||p.bio||'A member of the crew')+'</small></div><div class="classic-person-actions"><button class="classic-button secondary" data-action="view-logbook" data-username="'+esc(p.username)+'">Logbook</button><button class="classic-button" data-action="'+action+'" data-id="'+esc(p.id)+'"'+disabled+'>'+label+'</button></div></div>';
 }
 async function renderFriends(){
  const [outgoing,incoming]=await Promise.all([
@@ -220,6 +279,102 @@ async function refreshShipmail(){
  const r=await db.from('shipmail').select('id,read_at').eq('recipient_id',user.id).is('read_at',null);
  const tab=$('[data-tab="shipmail"]');if(tab){let base='ShipMail';tab.textContent=base+(r.data?.length?' ('+r.data.length+')':'')}
 }
+let contextMenuNode=null;
+function closeContextMenu(){if(contextMenuNode){contextMenuNode.remove();contextMenuNode=null}}
+function runComposerCommand(command){
+ showTab('chat');const input=$('#chatInput');if(!input)return;
+ input.value=command;input.focus();if(command==='/help')input.form?.requestSubmit();
+}
+async function openMemberLogbook(username){
+ const r=await db.from('profiles').select('id,username,bio,status_text,role,xp,created_at,avatar_url').eq('username',username).single();
+ if(r.error)throw r.error;
+ setHeader('logbook');$$('.view').forEach(v=>v.classList.remove('active'));
+ $('#classicScreen').hidden=false;const crumb=$('#crumb');if(crumb)crumb.textContent='Logbook';
+ await renderLogbook(r.data);
+}
+async function openShipMailFor(username){
+ setHeader('shipmail');$$('.view').forEach(v=>v.classList.remove('active'));
+ $('#classicScreen').hidden=false;const crumb=$('#crumb');if(crumb)crumb.textContent='ShipMail';
+ await renderShipmail();const to=$('#mailTo');if(to){to.value=username;to.focus()}
+}
+async function sendFriendRequestTo(username){
+ const target=await db.from('profiles').select('id,username').eq('username',username).single();
+ if(target.error)throw new Error('Could not find '+username+'.');
+ if(target.data.id===user.id)throw new Error('That is your own account.');
+ const existing=await getFriendship(target.data.id);
+ if(existing?.status==='accepted')throw new Error(username+' is already your shipmate.');
+ if(existing?.status==='pending')throw new Error('A friend request already exists with '+username+'.');
+ if(existing?.status==='blocked')throw new Error('This account is not available for friend requests.');
+ const r=await db.from('friendships').insert({requester_id:user.id,addressee_id:target.data.id,status:'pending'});
+ if(r.error)throw r.error;note('Shipmate request sent to '+username+'.',true);
+}
+async function copyContextText(value){
+ try{await navigator.clipboard.writeText(value);note('Copied: '+value,true)}
+ catch{const field=document.createElement('textarea');field.value=value;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const ok=document.execCommand('copy');field.remove();note(ok?'Copied: '+value:'Could not copy this text.',ok)}
+}
+function showContextMenu(e,items){
+ e.preventDefault();closeContextMenu();
+ const menu=document.createElement('div');menu.className='classic-context-menu';menu.setAttribute('role','menu');
+ items.forEach(item=>{
+  if(item.separator){const line=document.createElement('div');line.className='classic-context-divider';menu.append(line);return}
+  const button=document.createElement('button');button.type='button';button.setAttribute('role','menuitem');
+  button.textContent=item.label;if(item.disabled)button.disabled=true;
+  button.addEventListener('click',async ev=>{
+   ev.preventDefault();ev.stopPropagation();closeContextMenu();
+   try{await item.run()}catch(err){note(err.message||'That quick action could not be completed.')}
+  });
+  menu.append(button);
+ });
+ document.body.append(menu);contextMenuNode=menu;
+ const width=menu.offsetWidth||220,height=menu.offsetHeight||220;
+ menu.style.left=Math.max(8,Math.min(e.clientX,window.innerWidth-width-8))+'px';
+ menu.style.top=Math.max(8,Math.min(e.clientY,window.innerHeight-height-8))+'px';
+}
+function handleContextMenu(e){
+ if(!document.body.classList.contains('chatr-classic'))return;
+ if(e.target.closest('input,textarea,select,a,[contenteditable="true"]'))return;
+ const msg=e.target.closest('.message'),member=e.target.closest('.member'),person=e.target.closest('.classic-person-card');
+ const roomLink=e.target.closest('.room-link,[data-join],[data-card-room]');
+ const username=msg?.dataset.username||member?.dataset.username||person?.dataset.username||'';
+ const actions=[];
+ if(username){
+  actions.push({label:'Mention @'+username,run:()=>{showTab('chat');const input=$('#chatInput');if(input){input.value='@'+username+' ';input.focus()}}});
+  actions.push({label:'View '+username+'’s Logbook',run:()=>openMemberLogbook(username)});
+  if(username!==profile.username){
+   actions.push({label:'Add '+username+' as Shipmate',run:()=>sendFriendRequestTo(username)});
+   actions.push({label:'Send ShipMail to '+username,run:()=>openShipMailFor(username)});
+  }
+  actions.push({label:'Copy username',run:()=>copyContextText(username)});
+  if(['admin','owner'].includes(profile?.role)){
+   actions.push({separator:true},{label:'Admin: write room announcement',run:()=>runComposerCommand('/announce ')});
+   if(msg?.dataset.messageId)actions.push({label:'Admin: delete this message',run:async()=>{if(!window.confirm('Delete this message for everyone in the room?'))return;const r=await db.from('messages').delete().eq('id',msg.dataset.messageId);if(r.error)throw r.error;note('Message removed from the room.',true)}});
+  }
+  showContextMenu(e,actions);return;
+ }
+ if(roomLink){
+  const name=roomLink.dataset.room||roomLink.dataset.join||roomLink.dataset.cardRoom||'';
+  if(name)actions.push({label:'Enter '+name,run:()=>enterRoom(name)},{label:'Copy room name',run:()=>copyContextText(name)});
+  actions.push({separator:true},{label:'Open room directory',run:()=>showTab('rooms')},{label:'Private cabins',run:()=>showTab('cabins')});
+  showContextMenu(e,actions);return;
+ }
+ if(e.target.closest('.chat-layout,.main-area,#classicScreen')){
+  actions.push({label:'Focus message box',run:()=>{showTab('chat');$('#chatInput')?.focus()}});
+  actions.push({label:'Show chat commands · /help',run:()=>runComposerCommand('/help')});
+  actions.push({label:'Open room directory',run:()=>showTab('rooms')});
+  actions.push({label:'Open Shipmates',run:()=>showTab('friends')});
+  actions.push({label:'Open my Logbook',run:()=>showTab('logbook')});
+  if(['admin','owner'].includes(profile?.role))actions.push({separator:true},{label:'Admin: write room announcement',run:()=>runComposerCommand('/announce ')},{label:'Admin: show status',run:()=>runComposerCommand('/admin')});
+  showContextMenu(e,actions);
+ }
+}
+function bindContextMenus(){
+ if(document.documentElement.dataset.classicContextBound)return;
+ document.documentElement.dataset.classicContextBound='1';
+ document.addEventListener('contextmenu',handleContextMenu);
+ document.addEventListener('click',e=>{if(contextMenuNode&&!e.target.closest('.classic-context-menu'))closeContextMenu()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeContextMenu()});
+ window.addEventListener('scroll',closeContextMenu,true);
+}
 async function start(){
  if(started||!document.body.classList.contains('chatr-live-mode'))return;
  started=true;
@@ -234,6 +389,7 @@ async function start(){
   await refreshShipmail();
   showTab('chat');
   if(!listenersBound){document.addEventListener('click',handleClick);document.addEventListener('submit',handleSubmit);listenersBound=true}
+  bindContextMenus();
   if(!authListenerBound){db.auth.onAuthStateChange((event,session)=>{if(!session){started=false;document.body.classList.remove('chatr-classic','classic-chat-mode');$('.classic-masthead')?.remove();$('#classicScreen')?.remove()}else if(!started){user=session.user;setTimeout(()=>start(),250)}});authListenerBound=true}
  }catch(e){started=false;console.error('Chatr Classic initialisation:',e)}
 }
